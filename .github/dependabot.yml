@@ -29,10 +29,11 @@ updates:
           - "cloud_functions"
         update-types: [minor, patch]
     ignore:
-      # 基準ツールチェーン: Flutter 3.47.6 / Dart 3.13.5(CI の deploy.yml / release.yml と同一)
+      # 基準ツールチェーン: Flutter 3.50.3 / Dart 3.14.3(CI の deploy.yml / release.yml と同一)
       # 2026-10-19 に Flutter 3.35.3 -> 3.47.6 へ揃えたため、旧ツールチェーン由来の
       # ignore(image_picker / path_provider / google_fonts / xml)は削除した。
-      # permission_handler 13 requires Android compileSdk 37; Flutter 3.47.6 の既定は 36。
+      # permission_handler 13 requires Android compileSdk 37; Flutter 3.50 の既定も 36 のため、
+      # compileSdk 37 へ上げる判断をするまで 13 系は取り込まない。
       - dependency-name: permission_handler
         versions: [">=13.0.0 <14.0.0"]
       # flutter_secure_storage 11 は非推奨 API の削除により、既存の保存データ(APIキー等)が
@@ -47,13 +48,12 @@ updates:
         versions: [">=13.0.0 <14.0.0"]
       - dependency-name: file_picker
         versions: [">=12.0.0 <14.0.0"]
+      # 11.0.1 以降は AGP 9 で KGP を適用せず built-in Kotlin 前提。他依存が KGP 前提のため
+      # builtInKotlin=false で動かしており、その組み合わせでは APK ビルドが失敗する。
+      - dependency-name: file_picker
+        versions: [">=11.0.1 <12.0.0"]
       - dependency-name: geolocator
         versions: [">=14.1.0 <15.0.0"]
-      # xml 7.2.0 は Dart 3.14(Flutter 3.50.3)以上を要求する。CI は Flutter 3.47.6 /
-      # Dart 3.13.5 固定のため、pub の解決自体が失敗する(#115 で発生)。
-      # ツールチェーンを 3.50 系へ上げるまで 7.2 系は取り込まない。
-      - dependency-name: xml
-        versions: [">=7.2.0 <8.0.0"]
 
   - package-ecosystem: npm
     directory: "/functions"

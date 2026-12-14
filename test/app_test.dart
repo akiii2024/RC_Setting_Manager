@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'system_fonts_frame_cleanup.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -54,6 +55,7 @@ void main() {
 
   testWidgets('application root preserves locale, routes, and offline home',
       (tester) async {
+    flushPendingSystemFontsFrame(tester);
     final mode = AppModeProvider(
       preferredOnline: false,
       isFirebaseReady: false,

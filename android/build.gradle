@@ -14,6 +14,19 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
+// file_picker 11.x の Android 実装は compileOptions だけ 17 を指定し、Kotlin の jvmTarget を
+// 指定しない。JDK 21 でビルドすると Kotlin 側だけ 21 になり
+// 「Inconsistent JVM-target compatibility」で止まるため、17 に揃える。
+subprojects { p ->
+    if (p.name == 'file_picker') {
+        p.plugins.withId('org.jetbrains.kotlin.android') {
+            p.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach { t ->
+                t.kotlinOptions.jvmTarget = '17'
+            }
+        }
+    }
+}
+
 tasks.register("clean", Delete) {
     delete rootProject.buildDir
 }

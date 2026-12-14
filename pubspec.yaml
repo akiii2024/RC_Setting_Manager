@@ -33,7 +33,11 @@ dependencies:
   cloud_functions: ^6.5.1
   firebase_app_check: ^0.4.9
   firebase_storage: ^13.0.6
-  file_picker: ^11.0.3
+  # 11.0.1 以降は AGP 9 で Kotlin Gradle Plugin を適用せず built-in Kotlin 前提になるが、
+  # 他の依存(share_plus 12 / package_info_plus 9 等)が KGP 前提のため builtInKotlin=false で動かす。
+  # その組み合わせで 11.0.1+ は Kotlin クラスが生成されず APK ビルドが失敗するので 11.0.0 に固定する。
+  # file_picker 13 系(win32 ^6 クラスタ移行)まで据え置き。
+  file_picker: 11.0.0
   video_player: ^2.14.1
   archive: ^4.7.1
   hive_ce_flutter: ^2.3.4
