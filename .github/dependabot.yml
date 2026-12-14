@@ -49,6 +49,11 @@ updates:
         versions: [">=12.0.0 <14.0.0"]
       - dependency-name: geolocator
         versions: [">=14.1.0 <15.0.0"]
+      # xml 7.2.0 は Dart 3.14(Flutter 3.50.3)以上を要求する。CI は Flutter 3.47.6 /
+      # Dart 3.13.5 固定のため、pub の解決自体が失敗する(#115 で発生)。
+      # ツールチェーンを 3.50 系へ上げるまで 7.2 系は取り込まない。
+      - dependency-name: xml
+        versions: [">=7.2.0 <8.0.0"]
 
   - package-ecosystem: npm
     directory: "/functions"
