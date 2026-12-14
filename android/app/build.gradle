@@ -101,7 +101,8 @@ android {
     }
 
     defaultConfig {
-        applicationId "com.aki.rcsettings"
+        // 実機確認用のテストビルド。既存アプリと並存させるため別パッケージ名にする。
+        applicationId "com.aki.rcsettings.t350"
         minSdkVersion flutter.minSdkVersion
         targetSdkVersion flutter.targetSdkVersion
         versionCode flutterVersionCode.toInteger()
