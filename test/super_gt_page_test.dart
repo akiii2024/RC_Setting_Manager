@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'system_fonts_frame_cleanup.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -77,6 +78,7 @@ void main() {
   });
 
   testWidgets('英語設定で測定フォームと判定の詳細を表示する', (tester) async {
+    flushPendingSystemFontsFrame(tester);
     SharedPreferences.setMockInitialValues({'language_settings': true});
     final provider = _provider();
     await _ready(provider);

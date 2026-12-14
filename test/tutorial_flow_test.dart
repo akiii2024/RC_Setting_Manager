@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'system_fonts_frame_cleanup.dart';
 import 'package:provider/provider.dart';
 import 'package:rc_setting_manager/app/app_theme.dart';
 import 'package:rc_setting_manager/pages/home_page.dart';
@@ -243,6 +244,7 @@ void main() {
 
   testWidgets('dark theme and large text fit on a phone-sized screen',
       (tester) async {
+    flushPendingSystemFontsFrame(tester);
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
