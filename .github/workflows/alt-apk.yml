@@ -3,6 +3,8 @@ name: Build test APK (alternate package)
 # 実機確認用の使い捨てビルド。既存アプリと並存させるため applicationId だけ
 # com.aki.rcsettings.t350 に変えた APK を作る。マージ対象外(検証用ブランチ専用)。
 on:
+  push:
+    branches: [ test/alt-apk-350 ]
   workflow_dispatch:
 
 permissions:
