@@ -503,7 +503,7 @@ class _LoginPageState extends State<LoginPage> {
       }
 
       final inputs = cars.map((car) {
-        final definition = getCarSettingDefinition(car.id);
+        final definition = resolveSettingDefinition(car, isEnglish: isEnglish);
         return NewSavedSettingInput(
           name: isEnglish ? 'Demo - ${car.name}' : 'デモ - ${car.name}',
           car: car,

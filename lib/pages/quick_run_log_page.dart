@@ -508,7 +508,7 @@ class _QuickRunLogPageState extends State<QuickRunLogPage> {
       return;
     }
 
-    final definition = getCarSettingDefinition(car.id);
+    final definition = resolveSettingDefinition(car, isEnglish: isEnglish);
     if (definition == null || definition.availableSettings.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

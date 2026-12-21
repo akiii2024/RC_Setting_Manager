@@ -124,7 +124,7 @@ class _OCRImportPageState extends State<OCRImportPage> {
 
   Future<void> _processImage(dynamic image) async {
     final service = _ocrService;
-    final definition = getCarSettingDefinition(widget.car.id);
+    final definition = resolveSettingDefinition(widget.car);
     if (service == null || definition == null) {
       _showMessage('この車種の設定定義が見つかりません。');
       return;

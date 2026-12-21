@@ -1151,6 +1151,13 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
     });
   }
 
+  ValueKey<String> _settingInputKey(SettingItem setting) {
+    // 独自項目は入力中のフォーカスを保持し、設定一括差し替えは editorRevision で反映する。
+    return ValueKey(widget.originalCar.settingLabels.containsKey(setting.key)
+        ? setting.key
+        : '${setting.key}_${settings[setting.key]}');
+  }
+
   Widget _buildNumberField(SettingItem setting) {
     final isToe = isToeSettingKey(setting.key);
     final hasSignedDirection = isSignedAngleSettingKey(setting.key);
@@ -1184,7 +1191,7 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
             )
           else
             TextFormField(
-              key: ValueKey('${setting.key}_${settings[setting.key]}'),
+              key: _settingInputKey(setting),
               decoration: InputDecoration(
                 border: const OutlineInputBorder(),
                 suffixText: setting.unit,
@@ -1245,8 +1252,7 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
         _buildSettingLabel(setting),
         const SizedBox(height: 8),
         TextFormField(
-          key:
-              ValueKey('${setting.key}_${settings[setting.key]}'), // 値が変わったら再構築
+          key: _settingInputKey(setting),
           decoration: InputDecoration(
             border: const OutlineInputBorder(),
             suffixIcon: setting.key == 'date' && setting.isAutoFilled
@@ -1468,6 +1474,13 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
     final min = setting.constraints['min'] as double? ?? 0.0;
     final max = setting.constraints['max'] as double? ?? 100.0;
     final divisions = setting.constraints['divisions'] as int? ?? 100;
+    final storedValue = settings[setting.key];
+    final parsed = storedValue is num
+        ? storedValue.toDouble()
+        : double.tryParse(storedValue?.toString() ?? '');
+    final value = parsed != null && parsed.isFinite
+        ? parsed.clamp(min, max).toDouble()
+        : min;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1481,7 +1494,7 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
                 min: min,
                 max: max,
                 divisions: divisions,
-                value: (settings[setting.key] ?? min).toDouble(),
+                value: value,
                 label: settings[setting.key]?.toString(),
                 onChanged: (value) {
                   setState(() {
@@ -1495,7 +1508,7 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
         ),
         Center(
           child: Text(
-            '${settings[setting.key]?.toStringAsFixed(1)}${setting.unit ?? ''}',
+            '${value.toStringAsFixed(1)}${setting.unit ?? ''}',
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
         ),

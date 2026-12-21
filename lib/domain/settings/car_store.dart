@@ -95,7 +95,9 @@ class CarStore {
       return car.availableSettings;
     }
 
-    final definition = getCarSettingDefinition(carId);
+    final definition = car == null
+        ? getCarSettingDefinition(carId)
+        : resolveSettingDefinition(car);
     return definition?.availableSettings
             .map((setting) => setting.key)
             .toList(growable: false) ??

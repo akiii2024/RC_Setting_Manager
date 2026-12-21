@@ -160,7 +160,10 @@ class _CarSettingPageState extends State<CarSettingPage>
     WidgetsBinding.instance.addObserver(this);
     _editController = _CarSettingEditController(
       page: widget,
-      settingDefinition: getCarSettingDefinition(widget.originalCar.id),
+      settingDefinition: resolveSettingDefinition(
+        widget.originalCar,
+        isEnglish: context.read<SettingsProvider>().isEnglish,
+      ),
     );
     debugLog('Car ID: ${widget.originalCar.id}'); // デバッグ用ログ
     debugLog('Car Setting Definition: $_carSettingDefinition'); // デバッグ用ログ

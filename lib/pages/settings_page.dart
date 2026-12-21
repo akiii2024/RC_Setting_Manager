@@ -1108,7 +1108,7 @@ class _SettingsPageState extends State<SettingsPage> {
         Provider.of<SettingsProvider>(context, listen: false);
     final visibilitySettings = settingsProvider.getVisibilitySettings(car.id);
     final isEnglish = settingsProvider.isEnglish;
-    final definition = getCarSettingDefinition(car.id);
+    final definition = resolveSettingDefinition(car, isEnglish: isEnglish);
     final definitionByKey = <String, SettingItem>{
       for (final setting in definition?.availableSettings ?? <SettingItem>[])
         setting.key: setting,

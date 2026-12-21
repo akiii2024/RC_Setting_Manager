@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../data/car_settings_definitions.dart';
+import '../domain/settings/custom_field_policy.dart';
 import '../providers/settings_provider.dart';
 import 'car_setting_page.dart';
 import '../models/manufacturer.dart';
@@ -33,28 +35,16 @@ class CarSettingsUtil {
   }
 }
 
-bool _isDamperSettingKey(String key) {
-  return key.contains('Damper') ||
-      key.contains('Dumper') ||
-      key.contains('Shock') ||
-      key.contains('Bladder') ||
-      key.contains('Piston') ||
-      key.endsWith('Spring');
-}
-
 String _getSettingCategoryLabel(String key, bool isEnglish) {
-  if (key.startsWith('front')) {
-    if (_isDamperSettingKey(key)) {
+  switch (customSettingCategory(key)) {
+    case 'frontDamper':
       return isEnglish ? 'Front Damper Settings' : 'フロントダンパー設定';
-    }
-    return isEnglish ? 'Front Settings' : 'フロント設定';
-  }
-
-  if (key.startsWith('rear')) {
-    if (_isDamperSettingKey(key)) {
+    case 'front':
+      return isEnglish ? 'Front Settings' : 'フロント設定';
+    case 'rearDamper':
       return isEnglish ? 'Rear Damper Settings' : 'リアダンパー設定';
-    }
-    return isEnglish ? 'Rear Settings' : 'リア設定';
+    case 'rear':
+      return isEnglish ? 'Rear Settings' : 'リア設定';
   }
 
   if (key == 'date' ||
@@ -206,6 +196,8 @@ class _CarListPageState extends State<CarListPage> {
 
     // 設定項目のタイプを管理
     Map<String, String> settingTypes = {};
+    final settingLabels = <String, String>{};
+    final reservedKeys = <String>{};
 
     // 全ての設定項目リスト（デフォルトの設定項目から抽出）
     final allSettingKeys = VisibilitySettings.createDefault('temp')
@@ -220,7 +212,7 @@ class _CarListPageState extends State<CarListPage> {
     }
     var isSubmitting = false;
 
-    showDialog(
+    final route = DialogRoute<void>(
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {
@@ -246,35 +238,60 @@ class _CarListPageState extends State<CarListPage> {
               child: AlertDialog(
                 title: Text(isEnglish ? 'Add New Model' : '新しい車種を追加'),
                 content: SizedBox(
-                  width: double.maxFinite,
-                  height: 500, // より多くの内容を表示するために高さを増やす
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  width: 720,
+                  height: 500,
+                  child: ListView(
                     children: [
                       TextField(
                         controller: nameController,
+                        enabled: !isSubmitting,
                         decoration: InputDecoration(
                           labelText: isEnglish ? 'Model Name' : '車種名',
                         ),
-                        onChanged: (value) {
-                          updateAdditionalSettings();
-                        },
+                        onChanged: (_) => updateAdditionalSettings(),
                       ),
-                      const SizedBox(height: 16),
+                      ...[
+                        const SizedBox(height: 24),
+                        _CustomFieldsSection(
+                          isEnglish: isEnglish,
+                          enabled: !isSubmitting,
+                          settingLabels: settingLabels,
+                          settingTypes: settingTypes,
+                          onAdd: (name, type) {
+                            setState(() {
+                              final key = nextCustomFieldKey({
+                                ...reservedKeys,
+                                ...availableSettingsState.keys,
+                                ...settingTypes.keys,
+                                ...settingLabels.keys,
+                              });
+                              reservedKeys.add(key);
+                              settingLabels[key] = name;
+                              settingTypes[key] = type;
+                            });
+                          },
+                          onRename: (key, name) =>
+                              setState(() => settingLabels[key] = name),
+                          onDelete: (key) {
+                            setState(() {
+                              availableSettingsState.remove(key);
+                              settingTypes.remove(key);
+                              settingLabels.remove(key);
+                            });
+                          },
+                        ),
+                      ],
+                      const SizedBox(height: 24),
                       Text(
                         isEnglish ? 'Available Settings' : '利用可能な設定項目',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 8),
-                      Expanded(
-                        child: ListView(
-                          children: _buildSettingCheckboxesWithType(
-                              context,
-                              availableSettingsState,
-                              settingTypes,
-                              setState,
-                              isEnglish),
-                        ),
+                      ..._buildSettingCheckboxesWithType(
+                        availableSettingsState,
+                        settingTypes,
+                        isSubmitting ? null : setState,
+                        isEnglish,
                       ),
                     ],
                   ),
@@ -304,6 +321,12 @@ class _CarListPageState extends State<CarListPage> {
                                   }
                                 });
 
+                                for (final key in settingLabels.keys) {
+                                  selectedSettings.add(key);
+                                  selectedTypes[key] =
+                                      settingTypes[key] ?? 'text';
+                                }
+
                                 // 新しい車種を作成
                                 final newCar = Car(
                                   id: DateTime.now()
@@ -315,6 +338,7 @@ class _CarListPageState extends State<CarListPage> {
                                   category: 'Custom',
                                   availableSettings: selectedSettings,
                                   settingTypes: selectedTypes,
+                                  settingLabels: settingLabels,
                                 );
 
                                 // SettingsProviderの車種リストにも追加
@@ -357,129 +381,8 @@ class _CarListPageState extends State<CarListPage> {
         );
       },
     );
-  }
-
-  // 設定項目のチェックボックスとタイプ選択を生成するヘルパーメソッド
-  List<Widget> _buildSettingCheckboxesWithType(
-    BuildContext context,
-    Map<String, bool> availableSettingsState,
-    Map<String, String> settingTypes,
-    Function(Function()) setState,
-    bool isEnglish,
-  ) {
-    // 設定項目をカテゴリ別にグループ化
-    Map<String, List<String>> groupedSettings = {};
-
-    availableSettingsState.forEach((key, value) {
-      final category = _getSettingCategoryLabel(key, isEnglish);
-
-      if (!groupedSettings.containsKey(category)) {
-        groupedSettings[category] = [];
-      }
-      groupedSettings[category]!.add(key);
-    });
-
-    // チェックボックスウィジェットのリストを作成
-    List<Widget> widgets = [];
-
-    groupedSettings.forEach((category, keys) {
-      widgets.add(
-        ExpansionTile(
-          title: Text(category),
-          children: keys.map((key) {
-            String label = key;
-
-            // 設定項目名からラベルを生成（簡易的な実装）
-            if (isEnglish) {
-              // 英語ラベルの生成
-              label = key.replaceAllMapped(
-                  RegExp(r'([A-Z])'), (match) => ' ${match.group(1)}');
-              label = label[0].toUpperCase() + label.substring(1);
-            } else {
-              // 日本語ラベルの生成
-              if (key.startsWith('front')) {
-                label = 'フロント${key.substring(5)}';
-              } else if (key.startsWith('rear')) {
-                label = 'リア${key.substring(4)}';
-              }
-            }
-
-            return Column(
-              children: [
-                CheckboxListTile(
-                  title: Text(label),
-                  value: availableSettingsState[key],
-                  onChanged: (bool? value) {
-                    setState(() {
-                      availableSettingsState[key] = value ?? false;
-                    });
-                  },
-                ),
-                // チェックボックスがオンの場合のみタイプ選択を表示
-                if (availableSettingsState[key] == true)
-                  Padding(
-                    padding: const EdgeInsets.only(
-                        left: 16.0, right: 16.0, bottom: 8.0),
-                    child: Row(
-                      children: [
-                        Text(isEnglish ? 'Input Type: ' : '入力タイプ: '),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: DropdownButton<String>(
-                            isExpanded: true,
-                            value: settingTypes[key],
-                            onChanged: (String? newValue) {
-                              if (newValue != null) {
-                                setState(() {
-                                  settingTypes[key] = newValue;
-                                });
-                              }
-                            },
-                            items: <String>[
-                              'select',
-                              'text',
-                              'number',
-                              'slider'
-                            ].map<DropdownMenuItem<String>>((String value) {
-                              String displayValue;
-                              switch (value) {
-                                case 'select':
-                                  displayValue =
-                                      isEnglish ? 'Selection' : '選択式';
-                                  break;
-                                case 'text':
-                                  displayValue =
-                                      isEnglish ? 'Text Input' : 'テキスト入力';
-                                  break;
-                                case 'number':
-                                  displayValue =
-                                      isEnglish ? 'Number Input' : '数値入力';
-                                  break;
-                                case 'slider':
-                                  displayValue = isEnglish ? 'Slider' : 'スライダー';
-                                  break;
-                                default:
-                                  displayValue = value;
-                              }
-
-                              return DropdownMenuItem<String>(
-                                value: value,
-                                child: Text(displayValue),
-                              );
-                            }).toList(),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            );
-          }).toList(),
-        ),
-      );
-    });
-
-    return widgets;
+    Navigator.of(context, rootNavigator: true).push(route);
+    route.completed.whenComplete(nameController.dispose);
   }
 }
 
@@ -609,6 +512,14 @@ class CarListItem extends StatelessWidget {
 
     // 設定項目のタイプを管理
     Map<String, String> settingTypes = Map.from(car.settingTypes);
+    final settingLabels = Map<String, String>.of(car.settingLabels);
+    final canAddCustomFields = !carSettingsDefinitions.containsKey(car.id);
+    final reservedKeys = {
+      ...car.availableSettings,
+      ...?car.settings?.keys,
+      for (final saved in settingsProvider.savedSettings)
+        if (saved.car.id == car.id) ...saved.settings.keys,
+    };
 
     // 全ての設定項目リスト（デフォルトの設定項目から抽出）
     final allSettingKeys = VisibilitySettings.createDefault('temp')
@@ -638,9 +549,17 @@ class CarListItem extends StatelessWidget {
         }
       }
     }
+    for (final key in car.availableSettings) {
+      if (!settingLabels.containsKey(key)) {
+        availableSettingsState.putIfAbsent(key, () => true);
+        settingTypes.putIfAbsent(key, () => 'text');
+      }
+    }
+    availableSettingsState
+        .removeWhere((key, _) => settingLabels.containsKey(key));
     var isSubmitting = false;
 
-    showDialog(
+    final route = DialogRoute<void>(
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {
@@ -665,35 +584,60 @@ class CarListItem extends StatelessWidget {
               child: AlertDialog(
                 title: Text(isEnglish ? 'Edit Model Settings' : '車種設定の編集'),
                 content: SizedBox(
-                  width: double.maxFinite,
+                  width: 720,
                   height: 400,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: ListView(
                     children: [
                       TextField(
                         controller: nameController,
+                        enabled: !isSubmitting,
                         decoration: InputDecoration(
                           labelText: isEnglish ? 'Model Name' : '車種名',
                         ),
-                        onChanged: (value) {
-                          updateAdditionalSettings(value);
-                        },
+                        onChanged: updateAdditionalSettings,
                       ),
-                      const SizedBox(height: 16),
+                      if (canAddCustomFields) ...[
+                        const SizedBox(height: 24),
+                        _CustomFieldsSection(
+                          isEnglish: isEnglish,
+                          enabled: !isSubmitting,
+                          settingLabels: settingLabels,
+                          settingTypes: settingTypes,
+                          onAdd: (name, type) {
+                            setState(() {
+                              final key = nextCustomFieldKey({
+                                ...reservedKeys,
+                                ...availableSettingsState.keys,
+                                ...settingTypes.keys,
+                                ...settingLabels.keys,
+                              });
+                              reservedKeys.add(key);
+                              settingLabels[key] = name;
+                              settingTypes[key] = type;
+                            });
+                          },
+                          onRename: (key, name) =>
+                              setState(() => settingLabels[key] = name),
+                          onDelete: (key) {
+                            setState(() {
+                              availableSettingsState.remove(key);
+                              settingTypes.remove(key);
+                              settingLabels.remove(key);
+                            });
+                          },
+                        ),
+                      ],
+                      const SizedBox(height: 24),
                       Text(
                         isEnglish ? 'Available Settings' : '利用可能な設定項目',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 8),
-                      Expanded(
-                        child: ListView(
-                          children: _buildSettingCheckboxesWithType(
-                              context,
-                              availableSettingsState,
-                              settingTypes,
-                              setState,
-                              isEnglish),
-                        ),
+                      ..._buildSettingCheckboxesWithType(
+                        availableSettingsState,
+                        settingTypes,
+                        isSubmitting ? null : setState,
+                        isEnglish,
                       ),
                     ],
                   ),
@@ -722,6 +666,12 @@ class CarListItem extends StatelessWidget {
                                 }
                               });
 
+                              for (final key in settingLabels.keys) {
+                                selectedSettings.add(key);
+                                selectedTypes[key] =
+                                    settingTypes[key] ?? 'text';
+                              }
+
                               // 車種を更新
                               final updatedCar = Car(
                                 id: car.id,
@@ -732,6 +682,7 @@ class CarListItem extends StatelessWidget {
                                 settings: car.settings,
                                 availableSettings: selectedSettings,
                                 settingTypes: selectedTypes,
+                                settingLabels: settingLabels,
                                 isInGarage: car.isInGarage,
                                 suppressGaragePrompt: car.suppressGaragePrompt,
                               );
@@ -786,128 +737,279 @@ class CarListItem extends StatelessWidget {
         );
       },
     );
+    Navigator.of(context, rootNavigator: true).push(route);
+    route.completed.whenComplete(nameController.dispose);
+  }
+}
+
+// 設定項目のチェックボックスとタイプ選択を生成するヘルパーメソッド
+List<Widget> _buildSettingCheckboxesWithType(
+  Map<String, bool> availableSettingsState,
+  Map<String, String> settingTypes,
+  StateSetter? setState,
+  bool isEnglish,
+) {
+  // 設定項目をカテゴリ別にグループ化
+  Map<String, List<String>> groupedSettings = {};
+
+  availableSettingsState.forEach((key, value) {
+    final category = _getSettingCategoryLabel(key, isEnglish);
+
+    if (!groupedSettings.containsKey(category)) {
+      groupedSettings[category] = [];
+    }
+    groupedSettings[category]!.add(key);
+  });
+
+  // チェックボックスウィジェットのリストを作成
+  List<Widget> widgets = [];
+
+  groupedSettings.forEach((category, keys) {
+    widgets.add(
+      ExpansionTile(
+        title: Text(category),
+        children: keys.map((key) {
+          final label = settingLabelForKey(key, isEnglish);
+
+          return Column(
+            children: [
+              CheckboxListTile(
+                title: Text(label),
+                value: availableSettingsState[key],
+                onChanged: setState == null
+                    ? null
+                    : (bool? value) {
+                        setState(() {
+                          availableSettingsState[key] = value ?? false;
+                        });
+                      },
+              ),
+              // チェックボックスがオンの場合のみタイプ選択を表示
+              if (availableSettingsState[key] == true)
+                Padding(
+                  padding: const EdgeInsets.only(
+                      left: 16.0, right: 16.0, bottom: 8.0),
+                  child: Row(
+                    children: [
+                      Text(isEnglish ? 'Input Type: ' : '入力タイプ: '),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: DropdownButton<String>(
+                          isExpanded: true,
+                          value: const ['select', 'text', 'number', 'slider']
+                                  .contains(settingTypes[key])
+                              ? settingTypes[key]
+                              : 'text',
+                          onChanged: setState == null
+                              ? null
+                              : (String? newValue) {
+                                  if (newValue != null) {
+                                    setState(() {
+                                      settingTypes[key] = newValue;
+                                    });
+                                  }
+                                },
+                          items: <String>['select', 'text', 'number', 'slider']
+                              .map<DropdownMenuItem<String>>((String value) {
+                            String displayValue;
+                            switch (value) {
+                              case 'select':
+                                displayValue = isEnglish ? 'Selection' : '選択式';
+                                break;
+                              case 'text':
+                                displayValue =
+                                    isEnglish ? 'Text Input' : 'テキスト入力';
+                                break;
+                              case 'number':
+                                displayValue =
+                                    isEnglish ? 'Number Input' : '数値入力';
+                                break;
+                              case 'slider':
+                                displayValue = isEnglish ? 'Slider' : 'スライダー';
+                                break;
+                              default:
+                                displayValue = value;
+                            }
+
+                            return DropdownMenuItem<String>(
+                              value: value,
+                              child: Text(displayValue),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          );
+        }).toList(),
+      ),
+    );
+  });
+
+  return widgets;
+}
+
+class _CustomFieldsSection extends StatefulWidget {
+  const _CustomFieldsSection({
+    required this.isEnglish,
+    required this.enabled,
+    required this.settingLabels,
+    required this.settingTypes,
+    required this.onAdd,
+    required this.onRename,
+    required this.onDelete,
+  });
+
+  final bool isEnglish;
+  final bool enabled;
+  final Map<String, String> settingLabels;
+  final Map<String, String> settingTypes;
+  final void Function(String name, String type) onAdd;
+  final void Function(String key, String name) onRename;
+  final ValueChanged<String> onDelete;
+
+  @override
+  State<_CustomFieldsSection> createState() => _CustomFieldsSectionState();
+}
+
+class _CustomFieldsSectionState extends State<_CustomFieldsSection> {
+  final _nameFieldKey = GlobalKey<FormFieldState<String>>();
+  final _nameController = TextEditingController();
+  String _type = 'number';
+
+  String _text(String english, String japanese) =>
+      widget.isEnglish ? english : japanese;
+
+  String _typeLabel(String type) =>
+      type == 'number' ? _text('Number', '数値') : _text('Text', 'テキスト');
+
+  String? _validateName(String? value, {String? currentKey}) {
+    final error = validateCustomFieldName(
+      value ?? '',
+      widget.settingLabels.entries
+          .where((entry) => entry.key != currentKey)
+          .map((entry) => entry.value),
+    );
+    return switch (error) {
+      CustomFieldNameError.empty =>
+        _text('Enter a field name.', '項目名を入力してください。'),
+      CustomFieldNameError.tooLong =>
+        _text('Use 30 characters or fewer.', '項目名は30文字以内で入力してください。'),
+      CustomFieldNameError.duplicate =>
+        _text('Use a different field name.', '別の項目名を入力してください。'),
+      null => null,
+    };
   }
 
-  // 設定項目のチェックボックスとタイプ選択を生成するヘルパーメソッド
-  List<Widget> _buildSettingCheckboxesWithType(
-    BuildContext context,
-    Map<String, bool> availableSettingsState,
-    Map<String, String> settingTypes,
-    Function(Function()) setState,
-    bool isEnglish,
-  ) {
-    // 設定項目をカテゴリ別にグループ化
-    Map<String, List<String>> groupedSettings = {};
+  void _addField() {
+    if (!_nameFieldKey.currentState!.validate()) return;
+    widget.onAdd(_nameController.text.trim(), _type);
+    _nameController.clear();
+    _nameFieldKey.currentState!.reset();
+  }
 
-    availableSettingsState.forEach((key, value) {
-      final category = _getSettingCategoryLabel(key, isEnglish);
-
-      if (!groupedSettings.containsKey(category)) {
-        groupedSettings[category] = [];
-      }
-      groupedSettings[category]!.add(key);
-    });
-
-    // チェックボックスウィジェットのリストを作成
-    List<Widget> widgets = [];
-
-    groupedSettings.forEach((category, keys) {
-      widgets.add(
-        ExpansionTile(
-          title: Text(category),
-          children: keys.map((key) {
-            String label = key;
-
-            // 設定項目名からラベルを生成（簡易的な実装）
-            if (isEnglish) {
-              // 英語ラベルの生成
-              label = key.replaceAllMapped(
-                  RegExp(r'([A-Z])'), (match) => ' ${match.group(1)}');
-              label = label[0].toUpperCase() + label.substring(1);
-            } else {
-              // 日本語ラベルの生成
-              if (key.startsWith('front')) {
-                label = 'フロント${key.substring(5)}';
-              } else if (key.startsWith('rear')) {
-                label = 'リア${key.substring(4)}';
-              }
-            }
-
-            return Column(
-              children: [
-                CheckboxListTile(
-                  title: Text(label),
-                  value: availableSettingsState[key],
-                  onChanged: (bool? value) {
-                    setState(() {
-                      availableSettingsState[key] = value ?? false;
-                    });
-                  },
-                ),
-                // チェックボックスがオンの場合のみタイプ選択を表示
-                if (availableSettingsState[key] == true)
-                  Padding(
-                    padding: const EdgeInsets.only(
-                        left: 16.0, right: 16.0, bottom: 8.0),
-                    child: Row(
-                      children: [
-                        Text(isEnglish ? 'Input Type: ' : '入力タイプ: '),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: DropdownButton<String>(
-                            isExpanded: true,
-                            value: settingTypes[key],
-                            onChanged: (String? newValue) {
-                              if (newValue != null) {
-                                setState(() {
-                                  settingTypes[key] = newValue;
-                                });
-                              }
-                            },
-                            items: <String>[
-                              'select',
-                              'text',
-                              'number',
-                              'slider'
-                            ].map<DropdownMenuItem<String>>((String value) {
-                              String displayValue;
-                              switch (value) {
-                                case 'select':
-                                  displayValue =
-                                      isEnglish ? 'Selection' : '選択式';
-                                  break;
-                                case 'text':
-                                  displayValue =
-                                      isEnglish ? 'Text Input' : 'テキスト入力';
-                                  break;
-                                case 'number':
-                                  displayValue =
-                                      isEnglish ? 'Number Input' : '数値入力';
-                                  break;
-                                case 'slider':
-                                  displayValue = isEnglish ? 'Slider' : 'スライダー';
-                                  break;
-                                default:
-                                  displayValue = value;
-                              }
-
-                              return DropdownMenuItem<String>(
-                                value: value,
-                                child: Text(displayValue),
-                              );
-                            }).toList(),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            );
-          }).toList(),
+  Future<void> _renameField(String key) async {
+    final formKey = GlobalKey<FormState>();
+    var name = widget.settingLabels[key]!;
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(_text('Rename field', '項目名を変更')),
+        scrollable: true,
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            initialValue: name,
+            autofocus: true,
+            decoration: InputDecoration(labelText: _text('Field name', '項目名')),
+            validator: (value) => _validateName(value, currentKey: key),
+            onSaved: (value) => name = value!.trim(),
+          ),
         ),
-      );
-    });
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(_text('Cancel', 'キャンセル')),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (!formKey.currentState!.validate()) return;
+              formKey.currentState!.save();
+              Navigator.of(context).pop(name);
+            },
+            child: Text(_text('Rename', '変更する')),
+          ),
+        ],
+      ),
+    );
+    if (mounted && result != null) widget.onRename(key, result);
+  }
 
-    return widgets;
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          _text('Add custom field', '独自の項目を追加'),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        TextFormField(
+          key: _nameFieldKey,
+          controller: _nameController,
+          enabled: widget.enabled,
+          decoration: InputDecoration(labelText: _text('Field name', '項目名')),
+          validator: _validateName,
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<String>(
+          initialValue: _type,
+          decoration: InputDecoration(labelText: _text('Field type', '項目の型')),
+          items: [
+            for (final type in ['number', 'text'])
+              DropdownMenuItem(value: type, child: Text(_typeLabel(type))),
+          ],
+          onChanged: widget.enabled ? (value) => _type = value! : null,
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          onPressed: widget.enabled ? _addField : null,
+          child: Text(_text('Add field', '項目を追加')),
+        ),
+        for (final entry in widget.settingLabels.entries)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(entry.value),
+            subtitle:
+                Text(_typeLabel(widget.settingTypes[entry.key] ?? 'text')),
+            trailing: Wrap(
+              children: [
+                IconButton(
+                  tooltip: _text('Rename field', '項目名を変更'),
+                  onPressed:
+                      widget.enabled ? () => _renameField(entry.key) : null,
+                  icon: const Icon(Icons.edit_outlined),
+                ),
+                IconButton(
+                  tooltip: _text('Remove field', '項目を削除'),
+                  color: Theme.of(context).colorScheme.error,
+                  onPressed:
+                      widget.enabled ? () => widget.onDelete(entry.key) : null,
+                  icon: const Icon(Icons.delete_outline),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
   }
 }
