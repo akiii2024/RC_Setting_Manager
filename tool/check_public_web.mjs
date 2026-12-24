@@ -12,8 +12,8 @@ const meta = (attribute, name) => {
   return tag[1];
 };
 const name = 'RC Setting Manager';
-const publicUrl = new URL('https://akiii2024.github.io/RC_Setting_Manager/');
-assert.match(html, /<base href="\/RC_Setting_Manager\/">/);
+const publicUrl = new URL('https://rc-setting-manager.pages.dev/');
+assert.match(html, /<base href="\/">/);
 assert.match(html, /<title>RC Setting Manager<\/title>/);
 assert.equal(meta('name', 'application-name'), name);
 assert.equal(meta('name', 'apple-mobile-web-app-title'), name);

@@ -84,7 +84,7 @@ API restrictions では、実際に利用する Firebase API だけを許可し�
 ```bash
 flutter analyze
 flutter test
-flutter build web --release --base-href "/RC_Setting_Manager/" \
+flutter build web --release --base-href "/" \
   --dart-define=FIREBASE_APP_CHECK_WEB_KEY=<site-key>
 cd functions
 npm test
