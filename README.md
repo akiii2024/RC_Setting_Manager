@@ -4,7 +4,7 @@
 セッティングを記録するだけではなく、AIによる分析や画像からの自動読み取りも可能です。
 主に競技RCツーリングカー向けの、開発初期の個人開発アプリです。
 
-[Web版を試す](https://akiii2024.github.io/RC_Setting_Manager/) · [Privacy Policy](https://akiii2024.github.io/RC_Setting_Manager/privacy.html) · [不具合報告・問い合わせ](https://github.com/akiii2024/RC_Setting_Manager/issues)
+[Web版を試す](https://rc-setting-manager.pages.dev/) · [Privacy Policy](https://rc-setting-manager.pages.dev/privacy.html) · [不具合報告・問い合わせ](https://github.com/akiii2024/RC_Setting_Manager/issues)
 
 現在の公開版は端末内保存が中心で、アカウントへのログイン・クラウド同期・デバイス間同期は無効です。AI・OCR・天気は同意して利用した場合に外部サービスへ通信します。扱う情報・送信先・削除方法は [Privacy Policy](web/privacy.html)を参照してください。
 
@@ -30,14 +30,14 @@
 | プラットフォーム|配布方法| 備考|
 |---------------|---------------|---------------|
 |Android|APK or PWA             |将来的にGoogle Playに公開予定 |
-|iOS|PWA（<https://akiii2024.github.io/RC_Setting_Manager/>） |ipa配布予定、将来的にApp Storeに公開予定|
-|Web|PWA（<https://akiii2024.github.io/RC_Setting_Manager/>） |オフライン動作対応|
+|iOS|PWA（<https://rc-setting-manager.pages.dev/>） |ipa配布予定、将来的にApp Storeに公開予定|
+|Web|PWA（<https://rc-setting-manager.pages.dev/>） |オフライン動作対応|
 
 ## インストール方法
 
 ### Web版（PWA）
 
-1. ブラウザで https://akiii2024.github.io/RC_Setting_Manager/ にアクセス
+1. ブラウザで https://rc-setting-manager.pages.dev/ にアクセス
 2. アドレスバーの「インストール」ボタンをクリック
 3. または、メニューから「ホーム画面に追加」を選択
 
@@ -126,12 +126,12 @@ Functions のリージョンは既定で `asia-northeast1` です。変更する
 
 #### iOS
 - **インストール方法**: PWA（プログレッシブウェブアプリ）
-- **アクセスURL**: <https://akiii2024.github.io/RC_Setting_Manager/>
+- **アクセスURL**: <https://rc-setting-manager.pages.dev/>
 - **備考**: 将来的にApp Storeでの配布を予定
 
 #### Web（PC・タブレット）
 - **対応ブラウザ**: Chrome、Safari、Firefox、Edge等の主要ブラウザ
-- **アクセスURL**: <https://akiii2024.github.io/RC_Setting_Manager/>
+- **アクセスURL**: <https://rc-setting-manager.pages.dev/>
 - **PWA対応**: ブラウザからホーム画面にインストール可能
 
 ### 必要な機能・権限

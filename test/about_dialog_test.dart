@@ -120,8 +120,7 @@ void main() {
         expect(find.text(isEnglish ? 'Version: $version' : 'バージョン: $version'),
             findsOneWidget);
         final links = {
-          'Privacy Policy':
-              'https://akiii2024.github.io/RC_Setting_Manager/privacy.html',
+          'Privacy Policy': 'https://rc-setting-manager.pages.dev/privacy.html',
           isEnglish ? 'GitHub Repository' : 'GitHubリポジトリ':
               'https://github.com/akiii2024/RC_Setting_Manager',
           isEnglish ? 'Report an issue' : '不具合を報告する':
@@ -158,8 +157,7 @@ void main() {
     await tester.ensureVisible(find.text('Privacy Policy'));
     await tester.tap(find.text('Privacy Policy'));
     await tester.pumpAndSettle();
-    expect(copiedUrl,
-        'https://akiii2024.github.io/RC_Setting_Manager/privacy.html');
+    expect(copiedUrl, 'https://rc-setting-manager.pages.dev/privacy.html');
     expect(find.text('URLをコピーしました。ブラウザに貼り付けて開いてください。'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
