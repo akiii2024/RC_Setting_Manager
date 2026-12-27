@@ -967,13 +967,39 @@ class _HistoryPageState extends State<HistoryPage> {
       MaterialPageRoute(
         builder: (context) => CarSettingPage(
           originalCar: setting.car,
-          savedSettings: Map<String, dynamic>.from(setting.settings),
+          savedSettings: _deepCopySettingsMap(setting.settings),
           settingName:
               isEnglish ? '${setting.name} (Copy)' : '${setting.name} (コピー)',
           savedSettingId: null,
         ),
       ),
     );
+  }
+
+  Map<String, dynamic> _deepCopySettingsMap(Map<String, dynamic> source) {
+    return <String, dynamic>{
+      for (final entry in source.entries)
+        entry.key: _deepCopySettingValue(entry.value),
+    };
+  }
+
+  dynamic _deepCopySettingValue(dynamic value) {
+    if (value is Map<String, dynamic>) {
+      return _deepCopySettingsMap(value);
+    }
+    if (value is Map) {
+      return <dynamic, dynamic>{
+        for (final entry in value.entries)
+          entry.key: _deepCopySettingValue(entry.value),
+      };
+    }
+    if (value is List) {
+      return value.map(_deepCopySettingValue).toList();
+    }
+    if (value is Set) {
+      return value.map(_deepCopySettingValue).toSet();
+    }
+    return value;
   }
 
   Future<void> _confirmDeleteSetting(

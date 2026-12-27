@@ -445,6 +445,80 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('フィーリングタグ'), findsOneWidget);
     });
+
+    testWidgets(
+      'duplicating a setting deep copies nested maps and lists',
+      (tester) async {
+        final car = _car();
+        final originalSetting = SavedSetting(
+          id: 's-deep',
+          name: 'Nested Setup',
+          createdAt: DateTime(2026, 5, 10),
+          car: car,
+          settings: {
+            'nestedMap': {
+              'inner': 1,
+              'deepList': ['a'],
+            },
+            'nestedList': [
+              1,
+              {'x': 2},
+            ],
+          },
+        );
+        final provider = _createProvider(
+          cars: [car],
+          savedSettings: [originalSetting],
+        );
+
+        await tester.pumpWidget(
+          ChangeNotifierProvider.value(
+            value: provider,
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              home: const Scaffold(body: HistoryPage()),
+            ),
+          ),
+        );
+        await _waitForInit(tester, provider);
+
+        await tester.tap(find.byTooltip('メニュー'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('複製して新規作成'));
+        await tester.pumpAndSettle();
+
+        final duplicatedPage =
+            tester.widget<CarSettingPage>(find.byType(CarSettingPage));
+        expect(duplicatedPage.savedSettingId, isNull);
+        expect(duplicatedPage.settingName, 'Nested Setup (コピー)');
+
+        final copiedSettings = duplicatedPage.savedSettings!;
+        final copiedMap = copiedSettings['nestedMap'] as Map<String, dynamic>;
+        copiedMap['inner'] = 999;
+        (copiedMap['deepList'] as List).add('mutated');
+
+        final copiedList = copiedSettings['nestedList'] as List;
+        copiedList[0] = 999;
+        (copiedList[1] as Map)['x'] = 999;
+
+        // 元の SavedSetting / provider 上のデータは変化していないこと
+        final storedOriginal =
+            provider.savedSettings.firstWhere((s) => s.id == 's-deep');
+        for (final source in [
+          originalSetting.settings,
+          storedOriginal.settings,
+        ]) {
+          final originalMap = source['nestedMap'] as Map;
+          expect(originalMap['inner'], 1);
+          expect(originalMap['deepList'], ['a']);
+
+          final originalList = source['nestedList'] as List;
+          expect(originalList[0], 1);
+          expect((originalList[1] as Map)['x'], 2);
+        }
+        await tester.pump(const Duration(milliseconds: 600));
+      },
+    );
   });
 
   group('Car selection and list usability', () {
