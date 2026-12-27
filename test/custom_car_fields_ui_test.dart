@@ -8,6 +8,8 @@ import 'package:rc_setting_manager/providers/app_mode_provider.dart';
 import 'package:rc_setting_manager/providers/settings_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/app_theme_fonts.dart';
+
 Finder _input(String label) => find.byWidgetPredicate(
       (widget) => widget is TextField && widget.decoration?.labelText == label,
     );
@@ -19,6 +21,8 @@ Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  setUpAll(preloadAppThemeFonts);
+
   for (final brightness in Brightness.values) {
     testWidgets('adds, saves, renames and removes custom fields ($brightness)',
         (tester) async {
