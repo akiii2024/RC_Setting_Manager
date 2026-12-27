@@ -10,6 +10,7 @@ class Car {
   final Map<String, dynamic>? settings;
   final List<String> availableSettings;
   final Map<String, String> settingTypes;
+  final Map<String, String> settingLabels;
   final bool isInGarage;
   final bool suppressGaragePrompt;
 
@@ -22,11 +23,13 @@ class Car {
     Map<String, dynamic>? settings,
     List<String> availableSettings = const [],
     Map<String, String> settingTypes = const {},
+    Map<String, String> settingLabels = const {},
     this.isInGarage = false,
     this.suppressGaragePrompt = false,
   })  : settings = settings == null ? null : freezeJsonMap(settings),
         availableSettings = List<String>.unmodifiable(availableSettings),
-        settingTypes = Map<String, String>.unmodifiable(settingTypes);
+        settingTypes = Map<String, String>.unmodifiable(settingTypes),
+        settingLabels = Map<String, String>.unmodifiable(settingLabels);
 
   Car copyWith({
     String? id,
@@ -38,6 +41,7 @@ class Car {
     bool clearSettings = false,
     List<String>? availableSettings,
     Map<String, String>? settingTypes,
+    Map<String, String>? settingLabels,
     bool? isInGarage,
     bool? suppressGaragePrompt,
   }) {
@@ -50,6 +54,7 @@ class Car {
       settings: clearSettings ? null : (settings ?? this.settings),
       availableSettings: availableSettings ?? this.availableSettings,
       settingTypes: settingTypes ?? this.settingTypes,
+      settingLabels: settingLabels ?? this.settingLabels,
       isInGarage: isInGarage ?? this.isInGarage,
       suppressGaragePrompt: suppressGaragePrompt ?? this.suppressGaragePrompt,
     );
@@ -73,6 +78,7 @@ class Car {
       settingTypes: json['settingTypes'] != null
           ? Map<String, String>.from(json['settingTypes'] as Map)
           : const {},
+      settingLabels: _readSettingLabels(json),
       isInGarage: json['isInGarage'] as bool? ?? false,
       suppressGaragePrompt: json['suppressGaragePrompt'] as bool? ?? false,
     );
@@ -124,6 +130,7 @@ class Car {
           settingsJson == null ? null : Map<String, dynamic>.from(settingsJson),
       availableSettings: List<String>.from(availableSettingsJson),
       settingTypes: Map<String, String>.from(settingTypesJson),
+      settingLabels: _readSettingLabels(json),
       isInGarage: json['isInGarage'] as bool,
       suppressGaragePrompt: json['suppressGaragePrompt'] as bool,
     );
@@ -139,9 +146,20 @@ class Car {
       'settings': settings,
       'availableSettings': availableSettings,
       'settingTypes': settingTypes,
+      'settingLabels': settingLabels,
       'isInGarage': isInGarage,
       'suppressGaragePrompt': suppressGaragePrompt,
     };
+  }
+
+  static Map<String, String> _readSettingLabels(Map<String, dynamic> json) {
+    if (!json.containsKey('settingLabels')) return const {};
+    final labels = json['settingLabels'];
+    if (labels is! Map<String, dynamic> ||
+        labels.values.any((value) => value is! String)) {
+      throw const FormatException('Car settingLabels must contain strings.');
+    }
+    return Map<String, String>.from(labels);
   }
 
   static String _requiredString(

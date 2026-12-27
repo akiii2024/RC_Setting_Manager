@@ -32,6 +32,32 @@ void main() {
       expect(decoded.settingTypes['frontCamber'], 'number');
     });
 
+    test('round-trips immutable setting labels and preserves them on copy', () {
+      final labels = {'customField1': '車重'};
+      final car = Car(
+        id: 'custom',
+        name: 'Custom car',
+        imageUrl: '',
+        manufacturer: manufacturer,
+        category: 'Custom',
+        settingLabels: labels,
+      );
+      labels['customField1'] = 'Changed';
+      expect(
+          car.copyWith(name: 'Updated').settingLabels, {'customField1': '車重'});
+      expect(() => car.settingLabels.clear(), throwsUnsupportedError);
+      expect(Car.fromJson(car.toJson()).settingLabels, {'customField1': '車重'});
+      expect(Car.fromJsonStrict(car.toJson()).settingLabels,
+          {'customField1': '車重'});
+      expect(
+        Car.fromJsonStrict(car.toJson()..remove('settingLabels')).settingLabels,
+        isEmpty,
+      );
+      final invalid = car.toJson()..['settingLabels'] = {'customField1': 30};
+      expect(() => Car.fromJson(invalid), throwsFormatException);
+      expect(() => Car.fromJsonStrict(invalid), throwsFormatException);
+    });
+
     test('defaults garage fields to false for legacy json', () {
       final legacyJson = {
         'id': 'tamiya/trf421',
@@ -45,6 +71,7 @@ void main() {
 
       final decoded = Car.fromJson(legacyJson);
 
+      expect(decoded.settingLabels, isEmpty);
       expect(decoded.isInGarage, isFalse);
       expect(decoded.suppressGaragePrompt, isFalse);
     });

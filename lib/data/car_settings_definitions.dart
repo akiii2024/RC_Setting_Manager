@@ -1,5 +1,6 @@
 import 'package:rc_setting_manager/utils/app_logger.dart';
 
+import '../models/car.dart';
 import '../models/car_setting_definition.dart';
 import 'car_settings/definitions/arc/arc_r12_settings.dart' as arc_r12;
 import 'car_settings/definitions/awesomatix/a800r_settings.dart' as a800r;
@@ -43,6 +44,52 @@ CarSettingDefinition? getCarSettingDefinition(String carId) {
   debugLog('Searching for car ID: $carId'); // デバッグ用ログ
   debugLog('Available definitions: ${carSettingsDefinitions.keys}'); // デバッグ用ログ
   return carSettingsDefinitions[carId];
+}
+
+CarSettingDefinition? resolveSettingDefinition(Car car,
+    {bool isEnglish = false}) {
+  final builtIn = getCarSettingDefinition(car.id);
+  if (builtIn != null) return builtIn;
+
+  return CarSettingDefinition(
+    carId: car.id,
+    availableSettings: [
+      for (final key in car.availableSettings)
+        SettingItem(
+          key: key,
+          type: switch (car.settingTypes[key]) {
+            'number' => 'number',
+            'slider' => 'slider',
+            _ => 'text',
+          },
+          label: car.settingLabels[key] ?? settingLabelForKey(key, isEnglish),
+          category: customSettingCategory(key),
+        ),
+    ],
+  );
+}
+
+String settingLabelForKey(String key, bool isEnglish) {
+  if (isEnglish && key.isNotEmpty) {
+    final label = key.replaceAllMapped(
+      RegExp(r'([A-Z])'),
+      (match) => ' ${match.group(1)}',
+    );
+    return label[0].toUpperCase() + label.substring(1);
+  }
+  if (key.startsWith('front')) return 'フロント${key.substring(5)}';
+  if (key.startsWith('rear')) return 'リア${key.substring(4)}';
+  return key;
+}
+
+String customSettingCategory(String key) {
+  if (key.startsWith('front')) {
+    return isDamperSettingKey(key) ? 'frontDamper' : 'front';
+  }
+  if (key.startsWith('rear')) {
+    return isDamperSettingKey(key) ? 'rearDamper' : 'rear';
+  }
+  return 'other';
 }
 
 bool isDamperSettingKey(String key) {

@@ -130,7 +130,7 @@ class _OCRImportPageState extends State<OCRImportPage> {
   Future<void> _processImage(dynamic image) async {
     final isEnglish = context.read<SettingsProvider>().isEnglish;
     final service = _ocrService;
-    final definition = getCarSettingDefinition(widget.car.id);
+    final definition = resolveSettingDefinition(widget.car);
     if (service == null || definition == null) {
       _showMessage(isEnglish
           ? 'No setup definition was found for this car model.'
