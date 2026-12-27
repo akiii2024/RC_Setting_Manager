@@ -113,34 +113,45 @@ class _CarListPageState extends State<CarListPage> {
             ? '${widget.manufacturer.name} Models'
             : '${widget.manufacturer.name}の車種'),
       ),
-      body: Consumer<SettingsProvider>(
-        builder: (context, settingsProvider, child) {
-          // SettingsProviderから該当メーカーの車種を取得
-          final manufacturerCars = settingsProvider.cars
-              .where((car) => car.manufacturer.id == widget.manufacturer.id)
-              .toList();
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Consumer<SettingsProvider>(
+              builder: (context, settingsProvider, child) {
+                // SettingsProviderから該当メーカーの車種を取得
+                final manufacturerCars = settingsProvider.cars
+                    .where(
+                        (car) => car.manufacturer.id == widget.manufacturer.id)
+                    .toList();
 
-          return ListView.builder(
-            itemCount: manufacturerCars.length,
-            itemBuilder: (context, index) {
-              return CarListItem(
-                car: manufacturerCars[index],
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          CarSettingPage(originalCar: manufacturerCars[index]),
-                    ),
-                  );
-                },
-                onGarageToggle: () => _toggleGarageMembership(
-                  manufacturerCars[index],
-                ),
-              );
-            },
-          );
-        },
+                return ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(0, 8, 0, 120),
+                  itemCount: manufacturerCars.length,
+                  itemBuilder: (context, index) {
+                    return CarListItem(
+                      car: manufacturerCars[index],
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => CarSettingPage(
+                              originalCar: manufacturerCars[index],
+                            ),
+                          ),
+                        );
+                      },
+                      onGarageToggle: () => _toggleGarageMembership(
+                        manufacturerCars[index],
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
@@ -576,6 +587,7 @@ class CarListItem extends StatelessWidget {
                 ),
               ),
               PopupMenuButton<String>(
+                tooltip: isEnglish ? 'Model options' : '車種メニュー',
                 onSelected: (value) {
                   if (value == 'edit') {
                     _showEditCarDialog(context, car);

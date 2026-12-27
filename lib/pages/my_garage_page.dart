@@ -7,6 +7,7 @@ import '../models/owned_part.dart';
 import '../models/settings_operation_result.dart';
 import '../providers/settings_provider.dart';
 import '../utils/settings_operation_feedback.dart';
+import 'car_setting_page.dart';
 import 'history_page.dart';
 
 String _garageText(bool isEnglish, String en, String ja) => isEnglish ? en : ja;
@@ -82,14 +83,13 @@ class _MyGarageContent extends StatelessWidget {
                     onBrowseModels: () => _handleBrowseModels(context),
                   ),
                   const SizedBox(height: 24),
-                  _OwnedPartsSection(isEnglish: isEnglish),
-                  const SizedBox(height: 24),
-                  if (groupedGarageCars.isEmpty)
+                  if (groupedGarageCars.isEmpty) ...[
                     _GarageNoCarsCard(
                       isEnglish: isEnglish,
                       onBrowseModels: () => _handleBrowseModels(context),
-                    )
-                  else
+                    ),
+                    const SizedBox(height: 24),
+                  ] else
                     ...groupedGarageCars.entries.map(
                       (entry) => Padding(
                         padding: const EdgeInsets.only(bottom: 24),
@@ -99,6 +99,7 @@ class _MyGarageContent extends StatelessWidget {
                         ),
                       ),
                     ),
+                  _OwnedPartsSection(isEnglish: isEnglish),
                 ],
               ),
             ),
@@ -237,49 +238,72 @@ class _OwnedPartsSection extends StatelessWidget {
     final settingsProvider = Provider.of<SettingsProvider>(context);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final totalParts = _garagePartCategories.fold<int>(
+      0,
+      (sum, category) =>
+          sum + settingsProvider.getOwnedPartsByCategory(category).length,
+    );
 
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      child: ExpansionTile(
+        key: const Key('garage-owned-parts-tile'),
+        initiallyExpanded: false,
+        tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        shape: const Border(),
+        collapsedShape: const Border(),
+        leading: Icon(
+          Icons.inventory_2_rounded,
+          color: colorScheme.primary,
+        ),
+        title: Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.inventory_2_rounded,
-                  color: colorScheme.primary,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _garageText(isEnglish, 'Owned Parts', '所持パーツ'),
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _garageText(
-                          isEnglish,
-                          'Empty input fields show only these parts first.',
-                          '入力欄が空のときは、ここに登録したパーツだけを候補に出します。',
-                        ),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+            Text(
+              _garageText(isEnglish, 'Owned Parts', '所持パーツ'),
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
-            const SizedBox(height: 16),
-            Wrap(
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: ShapeDecoration(
+                color: colorScheme.secondaryContainer,
+                shape: const StadiumBorder(),
+              ),
+              child: Text(
+                _garageText(
+                  isEnglish,
+                  '$totalParts registered',
+                  '合計 $totalParts 件',
+                ),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colorScheme.onSecondaryContainer,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            _garageText(
+              isEnglish,
+              'Empty input fields show only these parts first.',
+              '入力欄が空のときは、ここに登録したパーツだけを候補に出します。',
+            ),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
@@ -297,20 +321,20 @@ class _OwnedPartsSection extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            for (final category in _garagePartCategories) ...[
-              _OwnedPartCategoryList(
-                category: category,
-                isEnglish: isEnglish,
-                parts: settingsProvider.getOwnedPartsByCategory(category),
-                onEdit: (part) => _showPartDialog(context, part: part),
-                onDelete: (part) => _confirmDelete(context, part),
-              ),
-              if (category != _garagePartCategories.last)
-                const Divider(height: 24),
-            ],
+          ),
+          const SizedBox(height: 16),
+          for (final category in _garagePartCategories) ...[
+            _OwnedPartCategoryList(
+              category: category,
+              isEnglish: isEnglish,
+              parts: settingsProvider.getOwnedPartsByCategory(category),
+              onEdit: (part) => _showPartDialog(context, part: part),
+              onDelete: (part) => _confirmDelete(context, part),
+            ),
+            if (category != _garagePartCategories.last)
+              const Divider(height: 24),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -836,16 +860,70 @@ class _GarageCarCard extends StatelessWidget {
     required this.car,
   });
 
+  Future<void> _removeFromGarage(
+    BuildContext context,
+    SettingsProvider settingsProvider,
+    bool isEnglish,
+  ) async {
+    if (!_garageOperationsInFlight.add(car.id)) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final result = await settingsProvider.setGarageMembership(car.id, false);
+      if (!context.mounted) {
+        if (result is SettingsOperationSuccess<bool> &&
+            (result.value ?? false)) {
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text(
+                _garageText(
+                  isEnglish,
+                  '${car.name} removed from My Garage',
+                  '${car.name} をマイガレージから外しました',
+                ),
+              ),
+            ),
+          );
+        }
+        return;
+      }
+      if (!handleSettingsOperationResult(
+        context,
+        result,
+        isEnglish: isEnglish,
+      )) {
+        return;
+      }
+      final changed = (result as SettingsOperationSuccess<bool>).value ?? false;
+      if (!changed) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            _garageText(
+              isEnglish,
+              '${car.name} removed from My Garage',
+              '${car.name} をマイガレージから外しました',
+            ),
+          ),
+        ),
+      );
+    } finally {
+      _garageOperationsInFlight.remove(car.id);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final settingsProvider = Provider.of<SettingsProvider>(context);
     final isEnglish = settingsProvider.isEnglish;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final savedSettingsCount =
+        settingsProvider.getSavedSettingsForCar(car.id).length;
+    final latestSetting = settingsProvider.getLatestSettingForCar(car.id);
 
     return Card(
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(24),
         onTap: () {
           Navigator.push(
             context,
@@ -867,90 +945,156 @@ class _GarageCarCard extends StatelessWidget {
         },
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Row(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.directions_car_filled_rounded,
-                  color: colorScheme.primary,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      car.name,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      car.manufacturer.name,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
+                    child: Icon(
+                      Icons.directions_car_filled_rounded,
+                      color: colorScheme.primary,
                     ),
-                    const SizedBox(height: 12),
-                    FilledButton.tonalIcon(
-                      onPressed: () async {
-                        if (!_garageOperationsInFlight.add(car.id)) return;
-                        try {
-                          final result = await settingsProvider
-                              .setGarageMembership(car.id, false);
-                          if (!context.mounted ||
-                              !handleSettingsOperationResult(
-                                context,
-                                result,
-                                isEnglish: isEnglish,
-                              )) {
-                            return;
-                          }
-                          final changed =
-                              (result as SettingsOperationSuccess<bool>)
-                                      .value ??
-                                  false;
-                          if (!changed) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          car.name,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          car.manufacturer.name,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _garageText(
+                            isEnglish,
+                            '$savedSettingsCount saved setting${savedSettingsCount == 1 ? '' : 's'} • Tap for history',
+                            '保存済み設定 $savedSettingsCount 件 • タップで履歴',
+                          ),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  PopupMenuButton<String>(
+                    tooltip: _garageText(isEnglish, 'More actions', 'その他'),
+                    icon: Icon(
+                      Icons.more_vert_rounded,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    onSelected: (value) {
+                      if (value == 'remove') {
+                        _removeFromGarage(
+                          context,
+                          settingsProvider,
+                          isEnglish,
+                        );
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      PopupMenuItem<String>(
+                        value: 'remove',
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.remove_circle_outline_rounded,
+                              size: 20,
+                              color: colorScheme.error,
+                            ),
+                            const SizedBox(width: 10),
+                            Flexible(
+                              child: Text(
                                 _garageText(
                                   isEnglish,
-                                  '${car.name} removed from My Garage',
-                                  '${car.name} をマイガレージから外しました',
+                                  'Remove from My Garage',
+                                  'マイガレージから外す',
+                                ),
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: colorScheme.error,
                                 ),
                               ),
                             ),
-                          );
-                        } finally {
-                          _garageOperationsInFlight.remove(car.id);
-                        }
-                      },
-                      icon: const Icon(Icons.remove_circle_outline_rounded),
-                      label: Text(
-                        _garageText(
-                          isEnglish,
-                          'Remove from My Garage',
-                          'マイガレージから外す',
+                          ],
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ),
-              const SizedBox(width: 12),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: colorScheme.onSurfaceVariant,
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (latestSetting != null) ...[
+                    FilledButton.tonalIcon(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => CarSettingPage(
+                              originalCar: latestSetting.car,
+                              savedSettings: latestSetting.settings,
+                              settingName: latestSetting.name,
+                              savedSettingId: latestSetting.id,
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.playlist_play_rounded, size: 20),
+                      label: Text(
+                        _garageText(isEnglish, 'Open latest', '最新を開く'),
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => CarSettingPage(originalCar: car),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.add_rounded, size: 20),
+                      label: Text(
+                        _garageText(isEnglish, 'New setting', '新規設定'),
+                      ),
+                    ),
+                  ] else
+                    FilledButton.tonalIcon(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => CarSettingPage(originalCar: car),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.add_rounded, size: 20),
+                      label: Text(
+                        _garageText(isEnglish, 'New setting', '新規設定'),
+                      ),
+                    ),
+                ],
               ),
             ],
           ),
