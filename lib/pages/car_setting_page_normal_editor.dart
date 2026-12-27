@@ -14,6 +14,10 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
   TrackLocation? get _currentTrack;
   WeatherData? get _currentWeather;
   bool get _isWeatherLoading;
+  String get _settingSearchQuery;
+  int? get _initialNormalEditorTabIndex;
+  set _initialNormalEditorTabIndex(int? value);
+  void _clearSettingSearch();
 
   Future<void> _refreshWeather();
   String _weatherFailureMessage(bool isEnglish);
@@ -89,6 +93,13 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
       'memo': isEnglish ? 'Memo' : 'メモ',
     };
 
+    final isSearching = _settingSearchQuery.trim().isNotEmpty;
+    final hasFavorites =
+        settingsProvider.getFavoriteSettings(widget.originalCar.id).isNotEmpty;
+    final initialTabIndex = settingsProvider.isInitialized
+        ? (_initialNormalEditorTabIndex ??= hasFavorites ? 0 : 1)
+        : (hasFavorites ? 0 : 1);
+
     final tabBar = TabBar(
       isScrollable: true,
       tabs: categories.values.map((name) => Tab(text: name)).toList(),
@@ -96,45 +107,160 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
 
     return DefaultTabController(
       length: categories.length,
+      initialIndex: initialTabIndex,
       child: NestedScrollView(
         key: const Key('setting-editor-scroll-view'),
         headerSliverBuilder: (context, innerBoxIsScrolled) => [
           SliverToBoxAdapter(
             child: _buildAppEditorHeader(isEnglish),
           ),
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: _SettingTabBarDelegate(
-              tabBar: tabBar,
-              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          if (!isSearching)
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: _SettingTabBarDelegate(
+                tabBar: tabBar,
+                backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+              ),
+            ),
+        ],
+        body: isSearching
+            ? SingleChildScrollView(
+                padding: const EdgeInsets.all(16.0),
+                child: _buildSettingSearchResults(
+                  categories,
+                  settingsProvider,
+                  isEnglish,
+                ),
+              )
+            : TabBarView(
+                children: categories.keys.map((category) {
+                  // よく使う項目タブの場合
+                  if (category == 'favorites') {
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.all(16.0),
+                      child: _buildFavoriteSettings(),
+                    );
+                  }
+                  // TRF420Xのフロントタブの場合、専用のビルダーを使用
+                  if (category == 'front' &&
+                      widget.originalCar.id == 'trf420x' &&
+                      _getCategorySettings('frontDamper').isEmpty) {
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.all(16.0),
+                      child: _buildFrontSettingsTabForTRF420X(),
+                    );
+                  }
+                  return SingleChildScrollView(
+                    padding: const EdgeInsets.all(16.0),
+                    child: _buildCategorySettings(category),
+                  );
+                }).toList(),
+              ),
+      ),
+    );
+  }
+
+  Widget _buildSettingSearchResults(
+    Map<String, String> categories,
+    SettingsProvider settingsProvider,
+    bool isEnglish,
+  ) {
+    final query = _settingSearchQuery.trim().toLowerCase();
+    final matches = _filterHiddenTrf420xCompositeParts(
+      _carSettingDefinition!.availableSettings,
+    ).where((setting) {
+      final displayLabel = settingsProvider.settingLabel(setting);
+      final haystack =
+          '$displayLabel ${setting.label} ${setting.labelEn ?? ''} ${setting.key}'
+              .toLowerCase();
+      return haystack.contains(query);
+    }).toList(growable: false);
+
+    if (matches.isEmpty) {
+      final theme = Theme.of(context);
+      final colorScheme = theme.colorScheme;
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              Icon(
+                Icons.search_off_rounded,
+                size: 48,
+                color: colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                isEnglish
+                    ? 'No setting items match "${_settingSearchQuery.trim()}"'
+                    : '「${_settingSearchQuery.trim()}」に一致する項目がありません',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: _clearSettingSearch,
+                icon: const Icon(Icons.close_rounded, size: 18),
+                label: Text(isEnglish ? 'Clear search' : '検索をクリア'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(
+            isEnglish
+                ? '${matches.length} matching item${matches.length == 1 ? '' : 's'}'
+                : '${matches.length} 件の項目が見つかりました',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
             ),
           ),
-        ],
-        body: TabBarView(
-          children: categories.keys.map((category) {
-            // よく使う項目タブの場合
-            if (category == 'favorites') {
-              return SingleChildScrollView(
-                padding: const EdgeInsets.all(16.0),
-                child: _buildFavoriteSettings(),
-              );
-            }
-            // TRF420Xのフロントタブの場合、専用のビルダーを使用
-            if (category == 'front' &&
-                widget.originalCar.id == 'trf420x' &&
-                _getCategorySettings('frontDamper').isEmpty) {
-              return SingleChildScrollView(
-                padding: const EdgeInsets.all(16.0),
-                child: _buildFrontSettingsTabForTRF420X(),
-              );
-            }
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(16.0),
-              child: _buildCategorySettings(category),
-            );
-          }).toList(),
         ),
-      ),
+        ...matches.map((setting) {
+          final categoryLabel =
+              categories[setting.category] ?? setting.category;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: ShapeDecoration(
+                      color: colorScheme.surfaceContainerHigh,
+                      shape: const StadiumBorder(),
+                    ),
+                    child: Text(
+                      categoryLabel,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                _buildSettingFieldWithFavorite(setting),
+              ],
+            ),
+          );
+        }),
+      ],
     );
   }
 

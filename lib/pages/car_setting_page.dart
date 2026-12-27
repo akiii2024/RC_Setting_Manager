@@ -153,6 +153,20 @@ class _CarSettingPageState extends State<CarSettingPage>
   @override
   bool _isSavingSetting = false;
   final Set<String> _settingsMutationsInFlight = <String>{};
+  final TextEditingController _settingSearchController =
+      TextEditingController();
+  @override
+  String _settingSearchQuery = '';
+  @override
+  int? _initialNormalEditorTabIndex;
+
+  @override
+  void _clearSettingSearch() {
+    _settingSearchController.clear();
+    setState(() {
+      _settingSearchQuery = '';
+    });
+  }
 
   @override
   void initState() {
@@ -195,6 +209,7 @@ class _CarSettingPageState extends State<CarSettingPage>
     WidgetsBinding.instance.removeObserver(this);
     _settingNameController.removeListener(_scheduleDraft);
     _trackNameController.removeListener(_scheduleDraft);
+    _settingSearchController.dispose();
     unawaited(_draftService.flush());
     _editController.dispose();
     super.dispose();
@@ -741,7 +756,7 @@ class _CarSettingPageState extends State<CarSettingPage>
           actions: [
             IconButton(
               icon: const Icon(Icons.fact_check_outlined),
-              tooltip: 'SUPER GT レギュレーション',
+              tooltip: isEnglish ? 'SUPER GT Regulations' : 'SUPER GT レギュレーション',
               onPressed: _isSavingSetting || _invalidNumberInputs.isNotEmpty
                   ? null
                   : () => Navigator.of(context).push(
@@ -849,7 +864,30 @@ class _CarSettingPageState extends State<CarSettingPage>
                 fontWeight: FontWeight.w700,
               ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
+        TextField(
+          key: const Key('setting-item-search-field'),
+          controller: _settingSearchController,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            labelText: isEnglish ? 'Search settings' : '項目を検索',
+            hintText: isEnglish ? 'e.g. Camber, Ride Height' : '例：キャンバー、車高',
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: _settingSearchQuery.isNotEmpty
+                ? IconButton(
+                    tooltip: isEnglish ? 'Clear' : 'クリア',
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: _clearSettingSearch,
+                  )
+                : null,
+          ),
+          onChanged: (value) {
+            setState(() {
+              _settingSearchQuery = value;
+            });
+          },
+        ),
+        const SizedBox(height: 12),
       ],
     );
   }
