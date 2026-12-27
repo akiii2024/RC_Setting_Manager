@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'system_fonts_frame_cleanup.dart';
 import 'package:provider/provider.dart';
 import 'package:rc_setting_manager/app/app_theme.dart';
 import 'package:rc_setting_manager/pages/settings_page.dart';
@@ -129,6 +130,7 @@ void main() {
   });
 
   testWidgets('設定画面で項目名の表記を選び直せる', (tester) async {
+    flushPendingSystemFontsFrame(tester);
     await _pumpSettingsPage(tester, brightness: Brightness.dark);
     final setting = find.text('項目名の表記');
     await tester.scrollUntilVisible(setting, 120);

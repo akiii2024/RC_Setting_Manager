@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'system_fonts_frame_cleanup.dart';
 import 'package:rc_setting_manager/app/app_theme.dart';
 import 'package:rc_setting_manager/models/open_code_go_model.dart';
 import 'package:rc_setting_manager/models/ai_provider.dart';
@@ -127,6 +128,7 @@ void main() {
   for (final isDark in [false, true]) {
     testWidgets('OpenCode Go form fits 360dp with enlarged text (dark=$isDark)',
         (tester) async {
+      flushPendingSystemFontsFrame(tester);
       await tester.binding.setSurfaceSize(const Size(360, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       SharedPreferences.setMockInitialValues({});

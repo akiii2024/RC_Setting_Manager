@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'system_fonts_frame_cleanup.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -166,6 +167,7 @@ void main() {
     }.entries) {
       testWidgets('paper dialog outlines ${section.key} inputs ($brightness)',
           (tester) async {
+        flushPendingSystemFontsFrame(tester);
         final theme =
             brightness == Brightness.light ? AppTheme.light() : AppTheme.dark();
         await tester.binding.setSurfaceSize(section.value);
