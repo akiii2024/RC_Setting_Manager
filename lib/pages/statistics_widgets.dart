@@ -22,7 +22,7 @@ class _InfoChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: foreground.withValues(alpha: 0.14),
+        color: theme.colorScheme.scrim.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: foreground.withValues(alpha: 0.24)),
       ),
@@ -33,7 +33,7 @@ class _InfoChip extends StatelessWidget {
           Text(
             label,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: foreground.withValues(alpha: 0.88),
+              color: foreground,
             ),
           ),
           const SizedBox(height: 4),
@@ -74,9 +74,9 @@ class _FrostedPanel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: foreground.withValues(alpha: 0.12),
+        color: theme.colorScheme.scrim.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: foreground.withValues(alpha: 0.22)),
+        border: Border.all(color: foreground.withValues(alpha: 0.24)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,7 +84,7 @@ class _FrostedPanel extends StatelessWidget {
           Text(
             label,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: foreground.withValues(alpha: 0.88),
+              color: foreground,
             ),
           ),
           const SizedBox(height: 8),
@@ -102,7 +102,7 @@ class _FrostedPanel extends StatelessWidget {
             Text(
               subtitle!,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: foreground.withValues(alpha: 0.88),
+                color: foreground,
               ),
             ),
           ],

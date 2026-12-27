@@ -15,6 +15,7 @@ import 'package:rc_setting_manager/pages/car_setting_page.dart';
 import 'package:rc_setting_manager/pages/history_page.dart';
 import 'package:rc_setting_manager/pages/import_export_page.dart';
 import 'package:rc_setting_manager/pages/my_garage_page.dart';
+import 'package:rc_setting_manager/pages/quick_run_log_page.dart';
 import 'package:rc_setting_manager/pages/settings_page.dart';
 import 'package:rc_setting_manager/pages/statistics_page.dart';
 import 'package:rc_setting_manager/pages/tools_page.dart';
@@ -243,6 +244,224 @@ void main() {
 
     expect(find.text('走行メモを記録'), findsOneWidget);
   });
+
+  testWidgets(
+      'filtered car history passes target car to QuickRunLogPage initialCar',
+      (tester) async {
+    final carA = _buildCar(id: 'tamiya/trf420', name: 'TRF420');
+    final carB = _buildCar(id: 'tamiya/trf421', name: 'TRF421');
+    final latestSettingForB = SavedSetting(
+      id: 'setting-b-latest',
+      name: 'TRF421 Latest Setup',
+      createdAt: DateTime(2026, 3, 1),
+      car: carB,
+      settings: const {},
+    );
+    final provider = _createProvider(
+      cars: [carA, carB],
+      savedSettings: [latestSettingForB],
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: provider,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(body: HistoryPage(filterCar: carA)),
+        ),
+      ),
+    );
+    await _waitForInit(tester, provider);
+
+    await tester.tap(find.text('走行ログ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('走行メモを記録'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(QuickRunLogPage), findsOneWidget);
+    final carDropdown = tester.widget<DropdownButtonFormField<String>>(
+      find.byType(DropdownButtonFormField<String>).first,
+    );
+    expect(carDropdown.initialValue, carA.id);
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'statistics hero and inner cards maintain composited 4.5:1 contrast (${brightness.name})',
+      (tester) async {
+        final theme =
+            brightness == Brightness.dark ? AppTheme.dark() : AppTheme.light();
+        final colorScheme = theme.colorScheme;
+        final car = _buildCar();
+        final setting = SavedSetting(
+          id: 's1',
+          name: 'Race Setup',
+          createdAt: DateTime(2026, 2, 1),
+          car: car,
+          settings: const {'frontCamber': -1.5},
+        );
+        final runLog = RunLog(
+          id: 'r1',
+          car: car,
+          runAt: DateTime(2026, 2, 2),
+          createdAt: DateTime(2026, 2, 2),
+          bestLapMillis: 12345,
+          feelTagIds: const [],
+          changes: const [],
+          memo: '',
+        );
+        final provider = _createProvider(
+          cars: [car],
+          savedSettings: [setting],
+          runLogs: [runLog],
+        );
+
+        await tester.pumpWidget(
+          ChangeNotifierProvider.value(
+            value: provider,
+            child: MaterialApp(theme: theme, home: const StatisticsPage()),
+          ),
+        );
+        await _waitForInit(tester, provider);
+
+        final runHeroEndpoints = brightness == Brightness.dark
+            ? [colorScheme.tertiaryContainer, colorScheme.primaryContainer]
+            : [colorScheme.tertiary, colorScheme.primary];
+        final settingHeroEndpoints = brightness == Brightness.dark
+            ? [colorScheme.primaryContainer, colorScheme.secondaryContainer]
+            : [colorScheme.primary, colorScheme.secondary];
+
+        void expectCompositedContrast(
+          String description,
+          Color textColor,
+          Color? cardOverlayColor,
+          List<Color> endpoints,
+        ) {
+          for (final endpoint in endpoints) {
+            final effectiveBg = cardOverlayColor == null
+                ? endpoint
+                : Color.alphaBlend(cardOverlayColor, endpoint);
+            final effectiveText = Color.alphaBlend(textColor, effectiveBg);
+            expect(
+              _contrastRatio(effectiveText, effectiveBg),
+              greaterThanOrEqualTo(4.5),
+              reason: '$description on $endpoint',
+            );
+          }
+        }
+
+        // InfoChip label inside run hero
+        final infoFinder = find.text('走行ログ').first;
+        final infoLabel = tester.widget<Text>(infoFinder);
+        final infoBox = tester.widget<Container>(
+          find
+              .ancestor(
+                of: infoFinder,
+                matching: find.byType(Container),
+              )
+              .first,
+        );
+        final infoBg = (infoBox.decoration! as BoxDecoration).color!;
+        expectCompositedContrast(
+          'InfoChip label (${brightness.name})',
+          infoLabel.style!.color!,
+          infoBg,
+          runHeroEndpoints,
+        );
+
+        // FrostedPanel label & subtitle inside run hero
+        final panelFinder = find.text('ベストラップ').first;
+        final panelLabel = tester.widget<Text>(panelFinder);
+        final panelBox = tester.widget<Container>(
+          find
+              .ancestor(
+                of: panelFinder,
+                matching: find.byType(Container),
+              )
+              .first,
+        );
+        final panelBg = (panelBox.decoration! as BoxDecoration).color!;
+        expectCompositedContrast(
+          'FrostedPanel label (${brightness.name})',
+          panelLabel.style!.color!,
+          panelBg,
+          runHeroEndpoints,
+        );
+        final panelSubtitle =
+            tester.widget<Text>(find.textContaining('TRF421 /').first);
+        expectCompositedContrast(
+          'FrostedPanel subtitle (${brightness.name})',
+          panelSubtitle.style!.color!,
+          panelBg,
+          runHeroEndpoints,
+        );
+
+        // Run hero body copy
+        final runBody = tester.widget<Text>(
+          find.text('走行ログをベストラップ、セット、フィーリング、変更項目ごとに集計します。'),
+        );
+        expectCompositedContrast(
+          'Run hero body (${brightness.name})',
+          runBody.style!.color!,
+          null,
+          runHeroEndpoints,
+        );
+
+        // Setting hero body copy, inner chips/panels, and updated text
+        await tester.scrollUntilVisible(
+          find.text('保存件数、直近の更新頻度、よく使うシャーシをまとめて表示します。'),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        final settingBody = tester.widget<Text>(
+          find.text('保存件数、直近の更新頻度、よく使うシャーシをまとめて表示します。'),
+        );
+        expectCompositedContrast(
+          'Setting hero body (${brightness.name})',
+          settingBody.style!.color!,
+          null,
+          settingHeroEndpoints,
+        );
+        final settingInfoLabel = tester.widget<Text>(find.text('総保存数'));
+        final settingInfoBox = tester.widget<Container>(
+          find
+              .ancestor(
+                of: find.text('総保存数'),
+                matching: find.byType(Container),
+              )
+              .first,
+        );
+        expectCompositedContrast(
+          'Setting InfoChip label (${brightness.name})',
+          settingInfoLabel.style!.color!,
+          (settingInfoBox.decoration! as BoxDecoration).color!,
+          settingHeroEndpoints,
+        );
+        final settingPanelLabel = tester.widget<Text>(find.text('最多保存の車種'));
+        final settingPanelBox = tester.widget<Container>(
+          find
+              .ancestor(
+                of: find.text('最多保存の車種'),
+                matching: find.byType(Container),
+              )
+              .first,
+        );
+        expectCompositedContrast(
+          'Setting FrostedPanel label (${brightness.name})',
+          settingPanelLabel.style!.color!,
+          (settingPanelBox.decoration! as BoxDecoration).color!,
+          settingHeroEndpoints,
+        );
+        final updatedText = tester.widget<Text>(find.textContaining('に更新'));
+        expectCompositedContrast(
+          'Setting hero updated text (${brightness.name})',
+          updatedText.style!.color!,
+          null,
+          settingHeroEndpoints,
+        );
+      },
+    );
+  }
 
   testWidgets('favorite icon buttons meet 48dp minimum tap target',
       (tester) async {

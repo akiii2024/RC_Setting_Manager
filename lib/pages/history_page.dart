@@ -223,7 +223,7 @@ class _HistoryPageState extends State<HistoryPage> {
           Navigator.push(
             context,
             MaterialPageRoute<void>(
-              builder: (_) => const QuickRunLogPage(),
+              builder: (_) => QuickRunLogPage(initialCar: widget.filterCar),
             ),
           );
         },
