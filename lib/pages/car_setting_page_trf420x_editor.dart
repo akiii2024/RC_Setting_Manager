@@ -65,7 +65,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
             TextFormField(
               decoration: InputDecoration(
                 labelText: isEnglish ? 'Ride Height' : '車高',
-                border: const OutlineInputBorder(),
                 suffixText: 'mm',
                 errorText: _numberInputErrorText('frontRideHeight'),
               ),
@@ -86,7 +85,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
             DropdownButtonFormField<int>(
               decoration: InputDecoration(
                 labelText: isEnglish ? 'Damper Position' : 'ダンパーポジション',
-                border: const OutlineInputBorder(),
               ),
               initialValue: settings['frontDamperPosition'] ?? 1,
               items: [
@@ -121,7 +119,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
             TextFormField(
               decoration: InputDecoration(
                 labelText: isEnglish ? 'Spring' : 'スプリング',
-                border: const OutlineInputBorder(),
               ),
               initialValue: settings['frontSpring'] ?? '',
               onChanged: (value) {
@@ -156,7 +153,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
             TextFormField(
               decoration: InputDecoration(
                 labelText: isEnglish ? 'Stabilizer' : 'スタビライザー',
-                border: const OutlineInputBorder(),
               ),
               initialValue: settings['frontStabilizer'] ?? '',
               onChanged: (value) {
@@ -176,7 +172,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
             TextFormField(
               decoration: InputDecoration(
                 labelText: isEnglish ? 'Caster Angle' : 'キャスター角',
-                border: const OutlineInputBorder(),
                 suffixText: '°',
                 errorText: _numberInputErrorText('frontCasterAngle'),
               ),
@@ -212,7 +207,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                     TextFormField(
                       decoration: InputDecoration(
                         labelText: isEnglish ? 'Inside (mm)' : '内側 (mm)',
-                        border: const OutlineInputBorder(),
                         errorText:
                             _numberInputErrorText('frontUpperArmSpacerInside'),
                       ),
@@ -232,7 +226,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                     TextFormField(
                       decoration: InputDecoration(
                         labelText: isEnglish ? 'Outside (mm)' : '外側 (mm)',
-                        border: const OutlineInputBorder(),
                         errorText:
                             _numberInputErrorText('frontUpperArmSpacerOutside'),
                       ),
@@ -259,7 +252,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                       decoration: InputDecoration(
                         labelText:
                             isEnglish ? 'Lower Arm Spacer' : 'ロアアームスペーサー (mm)',
-                        border: const OutlineInputBorder(),
                         errorText: _numberInputErrorText('frontLowerArmSpacer'),
                       ),
                       initialValue:
@@ -282,7 +274,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                     TextFormField(
                       decoration: InputDecoration(
                         labelText: isEnglish ? 'Wheel Hub (mm)' : 'ホイールハブ (mm)',
-                        border: const OutlineInputBorder(),
                         errorText: _numberInputErrorText('frontWheelHub'),
                       ),
                       initialValue:
@@ -301,7 +292,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                         labelText: isEnglish
                             ? 'Wheel Hub Spacer (mm)'
                             : 'ホイールハブスペーサー (mm)',
-                        border: const OutlineInputBorder(),
                         errorText: _numberInputErrorText('frontWheelHubSpacer'),
                       ),
                       initialValue:
@@ -324,7 +314,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                     TextFormField(
                       decoration: InputDecoration(
                         labelText: isEnglish ? 'Droop (mm)' : 'ドループ (mm)',
-                        border: const OutlineInputBorder(),
                         errorText: _numberInputErrorText('frontDroop'),
                       ),
                       initialValue: settings['frontDroop']?.toString() ?? '0.0',
@@ -387,7 +376,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                       decoration: InputDecoration(
                         labelText:
                             isEnglish ? 'Front Suspension Mount' : 'サスマウント前',
-                        border: const OutlineInputBorder(),
                       ),
                       initialValue: settings['frontSusMountFront'] == null ||
                               settings['frontSusMountFront'].toString().isEmpty
@@ -412,7 +400,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                       decoration: InputDecoration(
                         labelText:
                             isEnglish ? 'Rear Suspension Mount' : 'サスマウント後',
-                        border: const OutlineInputBorder(),
                       ),
                       initialValue: settings['frontSusMountRear'] == null ||
                               settings['frontSusMountRear'].toString().isEmpty
@@ -470,7 +457,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                     DropdownButtonFormField<String>(
                       decoration: InputDecoration(
                         labelText: isEnglish ? 'Diff Type' : 'デフ種類',
-                        border: const OutlineInputBorder(),
                       ),
                       initialValue: settings['frontDrive'] == null ||
                               settings['frontDrive'].toString().isEmpty
@@ -503,7 +489,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                     TextFormField(
                       decoration: InputDecoration(
                         labelText: isEnglish ? 'Diff Oil' : 'デフオイル',
-                        border: const OutlineInputBorder(),
                       ),
                       initialValue: settings['frontDifferentialOil'] ?? '',
                       onChanged: (value) {
@@ -539,7 +524,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                               decoration: InputDecoration(
                                 labelText:
                                     isEnglish ? 'Damper Stay (mm)' : 'ステー (mm)',
-                                border: const OutlineInputBorder(),
                                 errorText: _numberInputErrorText(
                                     'frontDamperOffsetStay'),
                               ),
@@ -561,7 +545,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                                 labelText: isEnglish
                                     ? 'Suspension Arm (mm)'
                                     : 'サスアーム (mm)',
-                                border: const OutlineInputBorder(),
                                 errorText: _numberInputErrorText(
                                     'frontDamperOffsetArm'),
                               ),
@@ -588,7 +571,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                               decoration: InputDecoration(
                                 labelText:
                                     isEnglish ? 'Damper Type' : 'ダンパータイプ',
-                                border: const OutlineInputBorder(),
                               ),
                               initialValue: settings['frontDumperType'] ?? '',
                               onChanged: (value) {
@@ -604,7 +586,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                             TextFormField(
                               decoration: InputDecoration(
                                 labelText: isEnglish ? 'Oil Seal' : 'オイルシール',
-                                border: const OutlineInputBorder(),
                               ),
                               initialValue:
                                   settings['frontDumperOilSeal'] ?? '',
@@ -658,7 +639,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                               decoration: InputDecoration(
                                 labelText:
                                     isEnglish ? 'Stroke Length' : 'ストローク長',
-                                border: const OutlineInputBorder(),
                               ),
                               initialValue: settings['frontDumperStroke'] ?? '',
                               onChanged: (value) {
@@ -675,7 +655,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                               decoration: InputDecoration(
                                 labelText:
                                     isEnglish ? 'Bleed Hole (mm)' : 'エア抜き穴(mm)',
-                                border: const OutlineInputBorder(),
                               ),
                               initialValue:
                                   settings['frontDumperAirHole'] ?? '',
@@ -751,11 +730,11 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
           child: _buildTRF420XSettingField(key, label, inputWidget),
         ),
         Padding(
-          padding: const EdgeInsets.only(top: 20.0), // ラベルの高さに合わせて調整
+          padding: const EdgeInsets.only(top: 12.0),
           child: IconButton(
             icon: Icon(
               isFavorite ? Icons.star : Icons.star_border,
-              color: isFavorite ? Colors.amber : null,
+              color: isFavorite ? Theme.of(context).colorScheme.tertiary : null,
               size: 20,
             ),
             onPressed: () async {
@@ -771,11 +750,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
             tooltip: settingsProvider.isEnglish
                 ? (isFavorite ? 'Remove from favorites' : 'Add to favorites')
                 : (isFavorite ? 'よく使う項目から削除' : 'よく使う項目に追加'),
-            constraints: const BoxConstraints(
-              minWidth: 32,
-              minHeight: 32,
-            ),
-            padding: EdgeInsets.zero,
           ),
         ),
       ],
@@ -794,11 +768,11 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
       children: [
         Expanded(child: inputWidget),
         Padding(
-          padding: const EdgeInsets.only(top: 4.0),
+          padding: const EdgeInsets.only(top: 2.0),
           child: IconButton(
             icon: Icon(
               isFavorite ? Icons.star : Icons.star_border,
-              color: isFavorite ? Colors.amber : null,
+              color: isFavorite ? Theme.of(context).colorScheme.tertiary : null,
               size: 20,
             ),
             onPressed: () async {
@@ -814,11 +788,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
             tooltip: settingsProvider.isEnglish
                 ? (isFavorite ? 'Remove from favorites' : 'Add to favorites')
                 : (isFavorite ? 'よく使う項目から削除' : 'よく使う項目に追加'),
-            constraints: const BoxConstraints(
-              minWidth: 32,
-              minHeight: 32,
-            ),
-            padding: EdgeInsets.zero,
           ),
         ),
       ],

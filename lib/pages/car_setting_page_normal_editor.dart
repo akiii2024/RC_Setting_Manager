@@ -337,13 +337,14 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
             Expanded(
               child: Text(
                 settingsProvider.settingLabel(setting),
-                style: const TextStyle(fontSize: 13),
+                style: Theme.of(context).textTheme.bodyMedium,
               ),
             ),
             IconButton(
               icon: Icon(
                 isFavorite ? Icons.star : Icons.star_border,
-                color: isFavorite ? Colors.amber : null,
+                color:
+                    isFavorite ? Theme.of(context).colorScheme.tertiary : null,
                 size: 20,
               ),
               onPressed: () async {
@@ -359,11 +360,6 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
               tooltip: settingsProvider.isEnglish
                   ? (isFavorite ? 'Remove from favorites' : 'Add to favorites')
                   : (isFavorite ? 'よく使う項目から削除' : 'よく使う項目に追加'),
-              constraints: const BoxConstraints(
-                minWidth: 32,
-                minHeight: 32,
-              ),
-              padding: EdgeInsets.zero,
             ),
           ],
         ),
@@ -396,7 +392,7 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
         IconButton(
           icon: Icon(
             isFavorite ? Icons.star : Icons.star_border,
-            color: isFavorite ? Colors.amber : null,
+            color: isFavorite ? Theme.of(context).colorScheme.tertiary : null,
           ),
           onPressed: () async {
             await _handleSettingsMutation(
@@ -487,10 +483,13 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
     }
 
     if (_currentWeather != null) {
+      final theme = Theme.of(context);
+      final colorScheme = theme.colorScheme;
+      final onContainer = colorScheme.onSecondaryContainer;
+      final onContainerMuted = onContainer.withValues(alpha: 0.8);
+
       return Card(
-        color: Theme.of(context).colorScheme.brightness == Brightness.light
-            ? Colors.blue.shade50
-            : Theme.of(context).colorScheme.primaryContainer,
+        color: colorScheme.secondaryContainer,
         child: Padding(
           padding: const EdgeInsets.all(16.0),
           child: Column(
@@ -500,20 +499,20 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
                 children: [
                   Icon(
                     Icons.cloud,
-                    color: Theme.of(context).colorScheme.primary,
+                    color: onContainer,
                   ),
                   const SizedBox(width: 8),
                   Text(
                     isEnglish ? 'Current Weather' : '現在の天気',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: onContainer,
                     ),
                   ),
                   const Spacer(),
                   IconButton(
                     onPressed: _refreshWeather,
-                    icon: const Icon(Icons.refresh, size: 20),
+                    icon: Icon(Icons.refresh, size: 20, color: onContainer),
                     tooltip: isEnglish ? 'Update weather' : '天気情報を更新',
                   ),
                 ],
@@ -527,11 +526,15 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
                       children: [
                         Text(
                           '${isEnglish ? "Temperature" : "気温"}: ${_currentWeather!.temperature.toStringAsFixed(1)}℃',
-                          style: const TextStyle(fontSize: 14),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: onContainer,
+                          ),
                         ),
                         Text(
                           '${isEnglish ? "Humidity" : "湿度"}: ${_currentWeather!.humidity}%',
-                          style: const TextStyle(fontSize: 14),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: onContainer,
+                          ),
                         ),
                       ],
                     ),
@@ -542,16 +545,15 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
                       children: [
                         Text(
                           '${isEnglish ? "Condition" : "天候"}: ${_currentWeather!.description}',
-                          style: const TextStyle(fontSize: 14),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: onContainer,
+                          ),
                         ),
                         Text(
                           '${isEnglish ? "Location" : "地点"}: ${_currentWeather!.cityName}',
-                          style: TextStyle(
-                              fontSize: 12,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurface
-                                  .withValues(alpha: 0.5)),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: onContainerMuted,
+                          ),
                         ),
                       ],
                     ),
@@ -843,7 +845,6 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
               width: 128,
               child: TextFormField(
                 decoration: InputDecoration(
-                  border: const OutlineInputBorder(),
                   suffixText: 'φ',
                   errorText: _numberInputErrorText(diameterKey),
                 ),
@@ -860,7 +861,6 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
         const SizedBox(height: 8),
         TextFormField(
           decoration: InputDecoration(
-            border: const OutlineInputBorder(),
             hintText: isEnglish ? 'Stabilizer note' : ' ',
           ),
           initialValue: settings[noteKey]?.toString() ?? '',
@@ -891,7 +891,6 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
           builder: (context, constraints) {
             final oilTypeField = TextFormField(
               decoration: InputDecoration(
-                border: const OutlineInputBorder(),
                 hintText: isEnglish ? 'Oil type' : 'オイル種類',
               ),
               initialValue: settings[oilTypeKey]?.toString() ?? '',
@@ -903,7 +902,6 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
             );
             final oilField = TextFormField(
               decoration: InputDecoration(
-                border: const OutlineInputBorder(),
                 prefixText: '# ',
                 hintText: isEnglish ? 'Oil' : '番手',
               ),
@@ -916,7 +914,6 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
             );
             final weightField = TextFormField(
               decoration: InputDecoration(
-                border: const OutlineInputBorder(),
                 suffixText: 'g',
                 hintText: isEnglish ? 'Weight' : '量',
               ),
@@ -1122,7 +1119,6 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
       height: 44,
       child: TextFormField(
         decoration: InputDecoration(
-          border: const OutlineInputBorder(),
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 10,
@@ -1189,7 +1185,6 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
             TextFormField(
               key: ValueKey('${setting.key}_${settings[setting.key]}'),
               decoration: InputDecoration(
-                border: const OutlineInputBorder(),
                 suffixText: setting.unit,
                 suffixIcon: _buildAutoFillIcon(setting),
                 errorText: _numberInputErrorText(setting.key),
@@ -1255,7 +1250,6 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
           key:
               ValueKey('${setting.key}_${settings[setting.key]}'), // 値が変わったら再構築
           decoration: InputDecoration(
-            border: const OutlineInputBorder(),
             suffixIcon: setting.key == 'date' && setting.isAutoFilled
                 ? IconButton(
                     icon: const Icon(Icons.refresh),
@@ -1323,7 +1317,6 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
               controller: controller,
               focusNode: focusNode,
               decoration: InputDecoration(
-                border: const OutlineInputBorder(),
                 suffixIcon: const Icon(Icons.arrow_drop_down_rounded),
                 hintText: suggestions.isNotEmpty ? suggestions.first : null,
               ),
@@ -1388,9 +1381,7 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
         _buildSettingLabel(setting),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          decoration: const InputDecoration(
-            border: OutlineInputBorder(),
-          ),
+          decoration: const InputDecoration(),
           initialValue: validValue,
           items: _buildSelectMenuItems(setting),
           onChanged: (value) {

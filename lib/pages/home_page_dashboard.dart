@@ -223,6 +223,11 @@ class _RecentMachineCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final latestSetting = activity.latestSetting!;
+    final titleColor =
+        isPrimary ? colorScheme.onPrimaryContainer : colorScheme.onSurface;
+    final subtitleColor = isPrimary
+        ? colorScheme.onPrimaryContainer.withValues(alpha: 0.84)
+        : colorScheme.onSurfaceVariant;
 
     return Material(
       color: Colors.transparent,
@@ -238,33 +243,53 @@ class _RecentMachineCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(isPrimary ? 28 : 24),
             border: Border.all(
               color: isPrimary
-                  ? colorScheme.primary.withValues(alpha: 0.18)
+                  ? colorScheme.primary.withValues(alpha: 0.22)
                   : colorScheme.outlineVariant.withValues(alpha: 0.38),
             ),
           ),
           child: Row(
             children: [
-              _HomeMachineLeading(
-                label: isPrimary ? _t(isEnglish, 'Latest', '最新') : null,
-                emphasize: isPrimary,
-              ),
+              _HomeMachineLeading(emphasize: isPrimary),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (isPrimary) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: ShapeDecoration(
+                          color: colorScheme.secondaryContainer,
+                          shape: const StadiumBorder(),
+                        ),
+                        child: Text(
+                          _t(isEnglish, 'Latest', '最新'),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colorScheme.onSecondaryContainer,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     Text(
                       activity.car.name,
                       style: (isPrimary
                               ? theme.textTheme.headlineSmall
                               : theme.textTheme.titleLarge)
-                          ?.copyWith(fontWeight: FontWeight.w700),
+                          ?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: titleColor,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       activity.car.manufacturer.name,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
+                        color: subtitleColor,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -274,13 +299,14 @@ class _RecentMachineCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
+                        color: titleColor,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       _lastSavedLabel(latestSetting, isEnglish),
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
+                        color: subtitleColor,
                       ),
                     ),
                   ],
@@ -289,7 +315,7 @@ class _RecentMachineCard extends StatelessWidget {
               const SizedBox(width: 12),
               Icon(
                 Icons.chevron_right_rounded,
-                color: colorScheme.onSurfaceVariant,
+                color: subtitleColor,
               ),
             ],
           ),
@@ -300,18 +326,15 @@ class _RecentMachineCard extends StatelessWidget {
 }
 
 class _HomeMachineLeading extends StatelessWidget {
-  final String? label;
   final bool emphasize;
 
   const _HomeMachineLeading({
-    this.label,
     this.emphasize = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Container(
       width: emphasize ? 56 : 48,
@@ -323,20 +346,11 @@ class _HomeMachineLeading extends StatelessWidget {
             : colorScheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(emphasize ? 20 : 16),
       ),
-      child: label == null
-          ? Icon(
-              Icons.directions_car_filled_rounded,
-              color: emphasize
-                  ? colorScheme.onSecondaryContainer
-                  : colorScheme.primary,
-            )
-          : Text(
-              label!,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: colorScheme.onSecondaryContainer,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+      child: Icon(
+        Icons.directions_car_filled_rounded,
+        color:
+            emphasize ? colorScheme.onSecondaryContainer : colorScheme.primary,
+      ),
     );
   }
 }

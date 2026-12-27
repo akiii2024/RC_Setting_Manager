@@ -189,12 +189,6 @@ class _CarSelectionPageState extends State<CarSelectionPage> {
                             labelText:
                                 isEnglish ? 'Manufacturer Name' : 'メーカー名',
                             prefixIcon: const Icon(Icons.badge_outlined),
-                            filled: true,
-                            fillColor: colorScheme.surfaceContainerHighest,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide.none,
-                            ),
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -233,13 +227,6 @@ class _CarSelectionPageState extends State<CarSelectionPage> {
                                 onPressed: _isAddingManufacturer
                                     ? null
                                     : () => Navigator.of(ctx).pop(),
-                                style: OutlinedButton.styleFrom(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 14),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
                                 child: Text(isEnglish ? 'Cancel' : 'キャンセル'),
                               ),
                             ),
@@ -257,7 +244,6 @@ class _CarSelectionPageState extends State<CarSelectionPage> {
                                               content: Text(isEnglish
                                                   ? 'Please enter a manufacturer name.'
                                                   : 'メーカー名を入力してください。'),
-                                              backgroundColor: Colors.red,
                                             ),
                                           );
                                           return;
@@ -315,13 +301,6 @@ class _CarSelectionPageState extends State<CarSelectionPage> {
                                           }
                                         }
                                       },
-                                style: ElevatedButton.styleFrom(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 14),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
                                 child: _isAddingManufacturer
                                     ? const SizedBox.square(
                                         dimension: 18,
@@ -362,6 +341,13 @@ class _GarageShortcutCard extends StatelessWidget {
     final isEnglish = settingsProvider.isEnglish;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final gradientStart =
+        isDark ? colorScheme.primaryContainer : colorScheme.primary;
+    final gradientEnd =
+        isDark ? colorScheme.secondaryContainer : colorScheme.secondary;
+    final foreground =
+        isDark ? colorScheme.onPrimaryContainer : colorScheme.onPrimary;
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
@@ -375,8 +361,8 @@ class _GarageShortcutCard extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                colorScheme.primary,
-                colorScheme.secondary,
+                gradientStart,
+                gradientEnd,
               ],
             ),
           ),
@@ -386,12 +372,12 @@ class _GarageShortcutCard extends StatelessWidget {
                 width: 60,
                 height: 60,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
+                  color: foreground.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.garage_rounded,
-                  color: Colors.white,
+                  color: foreground,
                   size: 34,
                 ),
               ),
@@ -403,7 +389,7 @@ class _GarageShortcutCard extends StatelessWidget {
                     Text(
                       isEnglish ? 'MY GARAGE' : 'マイガレージ',
                       style: theme.textTheme.labelMedium?.copyWith(
-                        color: Colors.white70,
+                        color: foreground.withValues(alpha: 0.88),
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -411,7 +397,7 @@ class _GarageShortcutCard extends StatelessWidget {
                     Text(
                       isEnglish ? 'Owned Models' : '保有している車種',
                       style: theme.textTheme.titleMedium?.copyWith(
-                        color: Colors.white,
+                        color: foreground,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -421,16 +407,16 @@ class _GarageShortcutCard extends StatelessWidget {
                           ? '$garageCount model${garageCount == 1 ? '' : 's'} registered'
                           : '$garageCount 台を登録中',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.88),
+                        color: foreground.withValues(alpha: 0.9),
                       ),
                     ),
                   ],
                 ),
               ),
               Icon(
-                Icons.arrow_forward_ios,
-                size: 16,
-                color: colorScheme.onPrimary,
+                Icons.chevron_right_rounded,
+                size: 22,
+                color: foreground,
               ),
             ],
           ),

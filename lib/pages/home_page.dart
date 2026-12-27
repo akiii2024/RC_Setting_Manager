@@ -457,15 +457,7 @@ class _HomePageState extends State<HomePage> {
       backgroundColor: theme.colorScheme.surface,
       extendBody: true,
       appBar: AppBar(
-        toolbarHeight: 76,
-        titleSpacing: 20,
-        title: Text(
-          _pageTitle(isEnglish),
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.4,
-          ),
-        ),
+        title: Text(_pageTitle(isEnglish)),
         actions: [
           IconButton.filledTonal(
             key: _settingsButtonKey,
