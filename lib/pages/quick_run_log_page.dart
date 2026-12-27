@@ -41,11 +41,13 @@ T? _firstOrNull<T>(Iterable<T> values) {
 class QuickRunLogPage extends StatefulWidget {
   const QuickRunLogPage({
     super.key,
+    this.initialCar,
     this.weatherFetcher,
     this.trackFinder,
     this.trackSearchLoader,
   });
 
+  final Car? initialCar;
   final WeatherFetcher? weatherFetcher;
   final TrackFinder? trackFinder;
   final TrackSearchLoader? trackSearchLoader;
@@ -426,6 +428,9 @@ class _QuickRunLogPageState extends State<QuickRunLogPage> {
       return;
     }
 
+    final requestedCar = widget.initialCar == null
+        ? null
+        : provider.getCarById(widget.initialCar!.id);
     final latestSetting = _firstOrNull(provider.savedSettings);
     final latestCar = latestSetting == null
         ? null
@@ -434,7 +439,7 @@ class _QuickRunLogPageState extends State<QuickRunLogPage> {
         ? provider.garageCars.first
         : _firstOrNull(provider.cars);
 
-    _selectedCar = latestCar ?? fallbackCar;
+    _selectedCar = requestedCar ?? latestCar ?? fallbackCar;
     _selectedBaseSetting = _selectedCar == null
         ? null
         : provider.getLatestSettingForCar(_selectedCar!.id);
@@ -969,6 +974,12 @@ class _QuickRunLogPageState extends State<QuickRunLogPage> {
         final theme = Theme.of(context);
         final colorScheme = theme.colorScheme;
         final selectedCar = _selectedCar;
+        final settingItems = {
+          for (final item
+              in carSettingsDefinitions[selectedCar?.id]?.availableSettings ??
+                  const <SettingItem>[])
+            item.key: item,
+        };
         final carSettings = selectedCar == null
             ? const <SavedSetting>[]
             : provider.getSavedSettingsForCar(selectedCar.id);
@@ -1308,10 +1319,18 @@ class _QuickRunLogPageState extends State<QuickRunLogPage> {
                                 )
                               else
                                 ..._changes.map(
-                                  (change) => _ChangeTile(
-                                    change: change,
-                                    onRemove: () => _removeChange(change),
-                                  ),
+                                  (change) {
+                                    final item =
+                                        settingItems[change.settingKey];
+                                    return _ChangeTile(
+                                      change: change,
+                                      label: item == null
+                                          ? change.settingLabel
+                                          : provider.settingLabel(item),
+                                      isEnglish: isEnglish,
+                                      onRemove: () => _removeChange(change),
+                                    );
+                                  },
                                 ),
                             ],
                           ),

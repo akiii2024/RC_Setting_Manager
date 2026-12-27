@@ -14,6 +14,10 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
   TrackLocation? get _currentTrack;
   WeatherData? get _currentWeather;
   bool get _isWeatherLoading;
+  String get _settingSearchQuery;
+  int? get _initialNormalEditorTabIndex;
+  set _initialNormalEditorTabIndex(int? value);
+  void _clearSettingSearch();
 
   Future<void> _refreshWeather();
   String _weatherFailureMessage(bool isEnglish);
@@ -89,6 +93,13 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
       'memo': isEnglish ? 'Memo' : 'メモ',
     };
 
+    final isSearching = _settingSearchQuery.trim().isNotEmpty;
+    final hasFavorites =
+        settingsProvider.getFavoriteSettings(widget.originalCar.id).isNotEmpty;
+    final initialTabIndex = settingsProvider.isInitialized
+        ? (_initialNormalEditorTabIndex ??= hasFavorites ? 0 : 1)
+        : (hasFavorites ? 0 : 1);
+
     final tabBar = TabBar(
       isScrollable: true,
       tabs: categories.values.map((name) => Tab(text: name)).toList(),
@@ -96,45 +107,160 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
 
     return DefaultTabController(
       length: categories.length,
+      initialIndex: initialTabIndex,
       child: NestedScrollView(
         key: const Key('setting-editor-scroll-view'),
         headerSliverBuilder: (context, innerBoxIsScrolled) => [
           SliverToBoxAdapter(
             child: _buildAppEditorHeader(isEnglish),
           ),
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: _SettingTabBarDelegate(
-              tabBar: tabBar,
-              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          if (!isSearching)
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: _SettingTabBarDelegate(
+                tabBar: tabBar,
+                backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+              ),
+            ),
+        ],
+        body: isSearching
+            ? SingleChildScrollView(
+                padding: const EdgeInsets.all(16.0),
+                child: _buildSettingSearchResults(
+                  categories,
+                  settingsProvider,
+                  isEnglish,
+                ),
+              )
+            : TabBarView(
+                children: categories.keys.map((category) {
+                  // よく使う項目タブの場合
+                  if (category == 'favorites') {
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.all(16.0),
+                      child: _buildFavoriteSettings(),
+                    );
+                  }
+                  // TRF420Xのフロントタブの場合、専用のビルダーを使用
+                  if (category == 'front' &&
+                      widget.originalCar.id == 'trf420x' &&
+                      _getCategorySettings('frontDamper').isEmpty) {
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.all(16.0),
+                      child: _buildFrontSettingsTabForTRF420X(),
+                    );
+                  }
+                  return SingleChildScrollView(
+                    padding: const EdgeInsets.all(16.0),
+                    child: _buildCategorySettings(category),
+                  );
+                }).toList(),
+              ),
+      ),
+    );
+  }
+
+  Widget _buildSettingSearchResults(
+    Map<String, String> categories,
+    SettingsProvider settingsProvider,
+    bool isEnglish,
+  ) {
+    final query = _settingSearchQuery.trim().toLowerCase();
+    final matches = _filterHiddenTrf420xCompositeParts(
+      _carSettingDefinition!.availableSettings,
+    ).where((setting) {
+      final displayLabel = settingsProvider.settingLabel(setting);
+      final haystack =
+          '$displayLabel ${setting.label} ${setting.labelEn ?? ''} ${setting.key}'
+              .toLowerCase();
+      return haystack.contains(query);
+    }).toList(growable: false);
+
+    if (matches.isEmpty) {
+      final theme = Theme.of(context);
+      final colorScheme = theme.colorScheme;
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              Icon(
+                Icons.search_off_rounded,
+                size: 48,
+                color: colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                isEnglish
+                    ? 'No setting items match "${_settingSearchQuery.trim()}"'
+                    : '「${_settingSearchQuery.trim()}」に一致する項目がありません',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: _clearSettingSearch,
+                icon: const Icon(Icons.close_rounded, size: 18),
+                label: Text(isEnglish ? 'Clear search' : '検索をクリア'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(
+            isEnglish
+                ? '${matches.length} matching item${matches.length == 1 ? '' : 's'}'
+                : '${matches.length} 件の項目が見つかりました',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
             ),
           ),
-        ],
-        body: TabBarView(
-          children: categories.keys.map((category) {
-            // よく使う項目タブの場合
-            if (category == 'favorites') {
-              return SingleChildScrollView(
-                padding: const EdgeInsets.all(16.0),
-                child: _buildFavoriteSettings(),
-              );
-            }
-            // TRF420Xのフロントタブの場合、専用のビルダーを使用
-            if (category == 'front' &&
-                widget.originalCar.id == 'trf420x' &&
-                _getCategorySettings('frontDamper').isEmpty) {
-              return SingleChildScrollView(
-                padding: const EdgeInsets.all(16.0),
-                child: _buildFrontSettingsTabForTRF420X(),
-              );
-            }
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(16.0),
-              child: _buildCategorySettings(category),
-            );
-          }).toList(),
         ),
-      ),
+        ...matches.map((setting) {
+          final categoryLabel =
+              categories[setting.category] ?? setting.category;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: ShapeDecoration(
+                      color: colorScheme.surfaceContainerHigh,
+                      shape: const StadiumBorder(),
+                    ),
+                    child: Text(
+                      categoryLabel,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                _buildSettingFieldWithFavorite(setting),
+              ],
+            ),
+          );
+        }),
+      ],
     );
   }
 
@@ -336,14 +462,15 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
           children: [
             Expanded(
               child: Text(
-                setting.label,
-                style: const TextStyle(fontSize: 13),
+                settingsProvider.settingLabel(setting),
+                style: Theme.of(context).textTheme.bodyMedium,
               ),
             ),
             IconButton(
               icon: Icon(
                 isFavorite ? Icons.star : Icons.star_border,
-                color: isFavorite ? Colors.amber : null,
+                color:
+                    isFavorite ? Theme.of(context).colorScheme.tertiary : null,
                 size: 20,
               ),
               onPressed: () async {
@@ -359,11 +486,6 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
               tooltip: settingsProvider.isEnglish
                   ? (isFavorite ? 'Remove from favorites' : 'Add to favorites')
                   : (isFavorite ? 'よく使う項目から削除' : 'よく使う項目に追加'),
-              constraints: const BoxConstraints(
-                minWidth: 32,
-                minHeight: 32,
-              ),
-              padding: EdgeInsets.zero,
             ),
           ],
         ),
@@ -396,7 +518,7 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
         IconButton(
           icon: Icon(
             isFavorite ? Icons.star : Icons.star_border,
-            color: isFavorite ? Colors.amber : null,
+            color: isFavorite ? Theme.of(context).colorScheme.tertiary : null,
           ),
           onPressed: () async {
             await _handleSettingsMutation(
@@ -487,10 +609,13 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
     }
 
     if (_currentWeather != null) {
+      final theme = Theme.of(context);
+      final colorScheme = theme.colorScheme;
+      final onContainer = colorScheme.onSecondaryContainer;
+      final onContainerMuted = onContainer.withValues(alpha: 0.8);
+
       return Card(
-        color: Theme.of(context).colorScheme.brightness == Brightness.light
-            ? Colors.blue.shade50
-            : Theme.of(context).colorScheme.primaryContainer,
+        color: colorScheme.secondaryContainer,
         child: Padding(
           padding: const EdgeInsets.all(16.0),
           child: Column(
@@ -500,20 +625,20 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
                 children: [
                   Icon(
                     Icons.cloud,
-                    color: Theme.of(context).colorScheme.primary,
+                    color: onContainer,
                   ),
                   const SizedBox(width: 8),
                   Text(
                     isEnglish ? 'Current Weather' : '現在の天気',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: onContainer,
                     ),
                   ),
                   const Spacer(),
                   IconButton(
                     onPressed: _refreshWeather,
-                    icon: const Icon(Icons.refresh, size: 20),
+                    icon: Icon(Icons.refresh, size: 20, color: onContainer),
                     tooltip: isEnglish ? 'Update weather' : '天気情報を更新',
                   ),
                 ],
@@ -527,11 +652,15 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
                       children: [
                         Text(
                           '${isEnglish ? "Temperature" : "気温"}: ${_currentWeather!.temperature.toStringAsFixed(1)}℃',
-                          style: const TextStyle(fontSize: 14),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: onContainer,
+                          ),
                         ),
                         Text(
                           '${isEnglish ? "Humidity" : "湿度"}: ${_currentWeather!.humidity}%',
-                          style: const TextStyle(fontSize: 14),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: onContainer,
+                          ),
                         ),
                       ],
                     ),
@@ -542,16 +671,15 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
                       children: [
                         Text(
                           '${isEnglish ? "Condition" : "天候"}: ${_currentWeather!.description}',
-                          style: const TextStyle(fontSize: 14),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: onContainer,
+                          ),
                         ),
                         Text(
                           '${isEnglish ? "Location" : "地点"}: ${_currentWeather!.cityName}',
-                          style: TextStyle(
-                              fontSize: 12,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurface
-                                  .withValues(alpha: 0.5)),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: onContainerMuted,
+                          ),
                         ),
                       ],
                     ),
@@ -686,26 +814,27 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
   Widget _buildSettingLabel(SettingItem setting) {
     final settingsProvider =
         Provider.of<SettingsProvider>(context, listen: false);
+    final label = settingsProvider.settingLabel(setting);
     final guideText = _trf420xTopPositionGuideText(
       setting.key,
       isEnglish: settingsProvider.isEnglish,
     );
 
     if (guideText == null) {
-      return Text(setting.label);
+      return Text(label);
     }
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Flexible(child: Text(setting.label)),
+        Flexible(child: Text(label)),
         const SizedBox(width: 4),
         IconButton(
           icon: const Icon(Icons.help_outline, size: 18),
           onPressed: () {
             _showTrf420xTopPositionGuide(
-              title: setting.label,
+              title: label,
               message: guideText,
               isEnglish: settingsProvider.isEnglish,
             );
@@ -826,8 +955,9 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
     required String diameterKey,
     required String noteKey,
   }) {
-    final isEnglish =
-        Provider.of<SettingsProvider>(context, listen: false).isEnglish;
+    final provider = context.read<SettingsProvider>();
+    final isEnglish = provider.isEnglish;
+    final label = provider.settingLabel(setting);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -835,13 +965,12 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(child: Text(setting.label)),
+            Expanded(child: Text(label)),
             const SizedBox(width: 8),
             SizedBox(
               width: 128,
               child: TextFormField(
                 decoration: InputDecoration(
-                  border: const OutlineInputBorder(),
                   suffixText: 'φ',
                   errorText: _numberInputErrorText(diameterKey),
                 ),
@@ -858,7 +987,6 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
         const SizedBox(height: 8),
         TextFormField(
           decoration: InputDecoration(
-            border: const OutlineInputBorder(),
             hintText: isEnglish ? 'Stabilizer note' : ' ',
           ),
           initialValue: settings[noteKey]?.toString() ?? '',
@@ -878,8 +1006,9 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
     required String oilKey,
     required String weightKey,
   }) {
-    final isEnglish =
-        Provider.of<SettingsProvider>(context, listen: false).isEnglish;
+    final provider = context.read<SettingsProvider>();
+    final isEnglish = provider.isEnglish;
+    final label = provider.settingLabel(setting);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -888,7 +1017,6 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
           builder: (context, constraints) {
             final oilTypeField = TextFormField(
               decoration: InputDecoration(
-                border: const OutlineInputBorder(),
                 hintText: isEnglish ? 'Oil type' : 'オイル種類',
               ),
               initialValue: settings[oilTypeKey]?.toString() ?? '',
@@ -900,7 +1028,6 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
             );
             final oilField = TextFormField(
               decoration: InputDecoration(
-                border: const OutlineInputBorder(),
                 prefixText: '# ',
                 hintText: isEnglish ? 'Oil' : '番手',
               ),
@@ -913,7 +1040,6 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
             );
             final weightField = TextFormField(
               decoration: InputDecoration(
-                border: const OutlineInputBorder(),
                 suffixText: 'g',
                 hintText: isEnglish ? 'Weight' : '量',
               ),
@@ -931,7 +1057,7 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(setting.label),
+                  Text(label),
                   const SizedBox(height: 8),
                   oilTypeField,
                   const SizedBox(height: 8),
@@ -947,7 +1073,7 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(top: 16),
-                  child: Text(setting.label),
+                  child: Text(label),
                 ),
                 const SizedBox(width: 8),
                 Expanded(flex: 3, child: oilTypeField),
@@ -1119,7 +1245,6 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
       height: 44,
       child: TextFormField(
         decoration: InputDecoration(
-          border: const OutlineInputBorder(),
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 10,
@@ -1193,7 +1318,6 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
             TextFormField(
               key: _settingInputKey(setting),
               decoration: InputDecoration(
-                border: const OutlineInputBorder(),
                 suffixText: setting.unit,
                 suffixIcon: _buildAutoFillIcon(setting),
                 errorText: _numberInputErrorText(setting.key),
@@ -1217,6 +1341,7 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
     if (!setting.isAutoFilled) return null;
 
     if (setting.key == 'airTemp' || setting.key == 'humidity') {
+      final isEnglish = context.watch<SettingsProvider>().isEnglish;
       return IconButton(
         icon: _isWeatherLoading
             ? const SizedBox(
@@ -1234,7 +1359,9 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
                         .withValues(alpha: 0.5),
               ),
         onPressed: _isWeatherLoading ? null : _refreshWeather,
-        tooltip: setting.key == 'airTemp' ? '現在の気温を取得' : '現在の湿度を取得',
+        tooltip: setting.key == 'airTemp'
+            ? (isEnglish ? 'Fetch current temperature' : '現在の気温を取得')
+            : (isEnglish ? 'Fetch current humidity' : '現在の湿度を取得'),
       );
     }
 
@@ -1242,6 +1369,7 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
   }
 
   Widget _buildTextField(SettingItem setting) {
+    final isEnglish = context.watch<SettingsProvider>().isEnglish;
     if (_suggestionsForSetting(setting).isNotEmpty) {
       return _buildSuggestedTextField(setting);
     }
@@ -1254,7 +1382,6 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
         TextFormField(
           key: _settingInputKey(setting),
           decoration: InputDecoration(
-            border: const OutlineInputBorder(),
             suffixIcon: setting.key == 'date' && setting.isAutoFilled
                 ? IconButton(
                     icon: const Icon(Icons.refresh),
@@ -1264,7 +1391,7 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
                             DateTime.now().toString().split(' ')[0];
                       });
                     },
-                    tooltip: '現在の日付を入力',
+                    tooltip: isEnglish ? 'Enter today’s date' : '現在の日付を入力',
                   )
                 : setting.key == 'surface'
                     ? Icon(
@@ -1322,7 +1449,6 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
               controller: controller,
               focusNode: focusNode,
               decoration: InputDecoration(
-                border: const OutlineInputBorder(),
                 suffixIcon: const Icon(Icons.arrow_drop_down_rounded),
                 hintText: suggestions.isNotEmpty ? suggestions.first : null,
               ),
@@ -1387,9 +1513,7 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
         _buildSettingLabel(setting),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          decoration: const InputDecoration(
-            border: OutlineInputBorder(),
-          ),
+          decoration: const InputDecoration(),
           initialValue: validValue,
           items: _buildSelectMenuItems(setting),
           onChanged: (value) {
@@ -1411,9 +1535,16 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
       return null;
     }
 
+    final isEnglish = context.watch<SettingsProvider>().isEnglish;
+    final optionItems = options.map(
+      (option) => DropdownMenuItem<String>(
+        value: option,
+        child: Text(isEnglish ? _englishSelectOptionLabel(option) : option),
+      ),
+    );
     final guideLabels = _selectGuideLabels(setting);
     if (guideLabels == null) {
-      return options.map(_buildSelectOptionMenuItem).toList();
+      return optionItems.toList();
     }
 
     return [
@@ -1421,7 +1552,7 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
         value: _selectGuideValue(setting.key, 'start'),
         label: guideLabels.start,
       ),
-      ...options.map(_buildSelectOptionMenuItem),
+      ...optionItems,
       _buildSelectGuideMenuItem(
         value: _selectGuideValue(setting.key, 'end'),
         label: guideLabels.end,
@@ -1429,12 +1560,23 @@ mixin _CarSettingNormalEditor on State<CarSettingPage> {
     ];
   }
 
-  DropdownMenuItem<String> _buildSelectOptionMenuItem(String option) {
-    return DropdownMenuItem(
-      value: option,
-      child: Text(option),
-    );
-  }
+  String _englishSelectOptionLabel(String option) => switch (option) {
+        'アスファルト' || '舗装' => 'Asphalt',
+        'カーペット' => 'Carpet',
+        'その他' => 'Other',
+        '高' || '高い' => 'High',
+        '低' || '低い' => 'Low',
+        'ハード' => 'Hard',
+        'カーボン' => 'Carbon',
+        'プラスチック' => 'Plastic',
+        'アルミ' => 'Aluminum',
+        '4mmナロー' => '4 mm Narrow',
+        'グラファイト' => 'Graphite',
+        'カーボングラファイト' => 'Carbon Graphite',
+        'スタンダード' || '標準タイプ' => 'Standard',
+        '薄型' || '薄型タイプ' => 'Low Profile',
+        _ => option,
+      };
 
   DropdownMenuItem<T> _buildSelectGuideMenuItem<T>({
     required T value,

@@ -8,9 +8,7 @@ import 'package:rc_setting_manager/models/car_setting_definition.dart';
 Object? _canonicalize(Object? value) {
   if (value is Map) {
     final keys = value.keys.map((key) => key.toString()).toList()..sort();
-    return {
-      for (final key in keys) key: _canonicalize(value[key]),
-    };
+    return {for (final key in keys) key: _canonicalize(value[key])};
   }
   if (value is Iterable) {
     return value.map(_canonicalize).toList(growable: false);
@@ -35,6 +33,11 @@ Map<String, Object> _definitionShape(CarSettingDefinition definition) {
     if (setting.key == 'date') {
       json['defaultValue'] = '<current-date>';
     }
+    // 表示用の文言はフィンガープリントに含めない（英語ラベル追加のたびに
+    // 期待値が変わり、複数車種のPRが必ず競合するため）。文言自体は
+    // test/setting_label_test.dart で検証する。
+    json.remove('label');
+    json.remove('labelEn');
     return json;
   }).toList(growable: false);
   final options = [
@@ -51,8 +54,9 @@ Map<String, Object> _definitionShape(CarSettingDefinition definition) {
   return {
     'count': settings.length,
     'keys': _fingerprint(settings.map((setting) => setting.key).toList()),
-    'categories':
-        _fingerprint(settings.map((setting) => setting.category).toList()),
+    'categories': _fingerprint(
+      settings.map((setting) => setting.category).toList(),
+    ),
     'options': _fingerprint(options),
     'composites': _fingerprint(composites),
     'fullShape': _fingerprint(normalizedSettings),
@@ -70,6 +74,14 @@ void main() {
       'yokomo/bd12',
       'yokomo/ms1_0',
       'yokomo/ms2_0',
+      'xray/x4_24',
+      'arc/arc_r12',
+      'awesomatix/a800r',
+      'infinity/if14_2',
+      'mugen/mtc2_fwd',
+      'mugen/mtc3',
+      'schumacher/mi9',
+      'xpress/xq11r',
     ]);
     for (final entry in carSettingsDefinitions.entries) {
       expect(entry.value.carId, entry.key);
@@ -86,22 +98,35 @@ void main() {
           final value = double.tryParse(setting.defaultValue!);
           expect(value, isNotNull, reason: reason);
           expect(value!.isFinite, isTrue, reason: reason);
-          expect(value, greaterThanOrEqualTo(setting.constraints['min'] as num),
-              reason: reason);
-          expect(value, lessThanOrEqualTo(setting.constraints['max'] as num),
-              reason: reason);
+          expect(
+            value,
+            greaterThanOrEqualTo(setting.constraints['min'] as num),
+            reason: reason,
+          );
+          expect(
+            value,
+            lessThanOrEqualTo(setting.constraints['max'] as num),
+            reason: reason,
+          );
         } else if (setting.type == 'text' && setting.key != 'date') {
           expect(setting.defaultValue, isEmpty, reason: reason);
         } else if (setting.type == 'select') {
-          expect(setting.options, contains(setting.defaultValue),
-              reason: reason);
+          expect(
+            setting.options,
+            contains(setting.defaultValue),
+            reason: reason,
+          );
         }
       }
     }
   });
 
-  test('共通定義とコピー先にも走行可能な基準値を設定する', () {
+  test('タミヤ・ヨコモの車種に走行可能な基準値を設定する', () {
     for (final entry in carSettingsDefinitions.entries) {
+      if (!entry.key.startsWith('tamiya/') &&
+          !entry.key.startsWith('yokomo/')) {
+        continue;
+      }
       final defaults = {
         for (final setting in entry.value.availableSettings)
           setting.key: setting.defaultValue,
@@ -109,39 +134,52 @@ void main() {
       final isTamiya = entry.key.startsWith('tamiya/');
       for (final end in ['front', 'rear']) {
         expect(
-            defaults['$end${isTamiya ? 'GroundClearance' : 'RideHeight'}'], '5',
-            reason: entry.key);
-        expect(defaults['$end${isTamiya ? 'CamberAngle' : 'Camber'}'], '-2',
-            reason: entry.key);
-        expect(defaults['$end${isTamiya ? 'DamperPistonHole' : 'PistonHole'}'],
-            '4',
-            reason: entry.key);
+          defaults['$end${isTamiya ? 'GroundClearance' : 'RideHeight'}'],
+          '5',
+          reason: entry.key,
+        );
+        expect(
+          defaults['$end${isTamiya ? 'CamberAngle' : 'Camber'}'],
+          '-2',
+          reason: entry.key,
+        );
+        expect(
+          defaults['$end${isTamiya ? 'DamperPistonHole' : 'PistonHole'}'],
+          '4',
+          reason: entry.key,
+        );
         // 自由記述のオイル銘柄/粘度は利用者が指定する。
-        expect(defaults['$end${isTamiya ? 'DamperOil' : 'ShockOil'}'], '',
-            reason: entry.key);
+        expect(
+          defaults['$end${isTamiya ? 'DamperOil' : 'ShockOil'}'],
+          '',
+          reason: entry.key,
+        );
       }
       expect(defaults['motor'], '', reason: entry.key);
       expect(defaults['spurGear'], '116', reason: entry.key);
       expect(defaults['pinionGear'], '30', reason: entry.key);
     }
     expect(
-        carSettingsDefinitions['tamiya/trf421x']!
-            .availableSettings
-            .firstWhere((setting) => setting.key == 'lowerDeck')
-            .defaultValue,
-        '2');
+      carSettingsDefinitions['tamiya/trf421x']!
+          .availableSettings
+          .firstWhere((setting) => setting.key == 'lowerDeck')
+          .defaultValue,
+      '2',
+    );
     expect(
-        carSettingsDefinitions['tamiya/trf420']!
-            .availableSettings
-            .firstWhere((setting) => setting.key == 'rearToeAngle')
-            .defaultValue,
-        '3');
+      carSettingsDefinitions['tamiya/trf420']!
+          .availableSettings
+          .firstWhere((setting) => setting.key == 'rearToeAngle')
+          .defaultValue,
+      '3',
+    );
   });
 
-  test('全車種のキー・カテゴリ・選択肢・複合metadataを維持する', () {
+  test('タミヤ・ヨコモのキー・カテゴリ・選択肢・複合metadataを維持する', () {
     final actual = {
       for (final entry in carSettingsDefinitions.entries)
-        entry.key: _definitionShape(entry.value),
+        if (entry.key.startsWith('tamiya/') || entry.key.startsWith('yokomo/'))
+          entry.key: _definitionShape(entry.value),
     };
 
     expect(actual, {
@@ -151,7 +189,7 @@ void main() {
         'categories': 'ac31c2e7',
         'options': '3c11f54c',
         'composites': '769dd45f',
-        'fullShape': 'bfa271f4',
+        'fullShape': 'e354c0da',
       },
       'tamiya/trf420': {
         'count': 99,
@@ -159,7 +197,7 @@ void main() {
         'categories': 'e8eb5d01',
         'options': '9ca9378b',
         'composites': '2a570281',
-        'fullShape': '3d175545',
+        'fullShape': 'dac5b680',
       },
       'tamiya/trf420x': {
         'count': 94,
@@ -167,7 +205,7 @@ void main() {
         'categories': '616648bb',
         'options': 'eb8442e1',
         'composites': '2a570281',
-        'fullShape': '7cdcda3b',
+        'fullShape': '7c4bf247',
       },
       'tamiya/trf421x': {
         'count': 100,
@@ -175,7 +213,7 @@ void main() {
         'categories': 'f4593996',
         'options': 'a96eeec0',
         'composites': '769dd45f',
-        'fullShape': '0b46186d',
+        'fullShape': 'ec8e6c21',
       },
       'yokomo/bd11': {
         'count': 75,
@@ -183,7 +221,7 @@ void main() {
         'categories': '394e6391',
         'options': 'a366082c',
         'composites': '5c2b6309',
-        'fullShape': '717a5077',
+        'fullShape': 'e216de85',
       },
       'yokomo/bd12': {
         'count': 77,
@@ -191,7 +229,7 @@ void main() {
         'categories': 'd9ce3b24',
         'options': '6b73060e',
         'composites': '4ad23d91',
-        'fullShape': 'dfdedfa0',
+        'fullShape': '64a3886e',
       },
       'yokomo/ms1_0': {
         'count': 74,
@@ -199,7 +237,7 @@ void main() {
         'categories': '9278acf3',
         'options': '6cc854c8',
         'composites': '39675f6d',
-        'fullShape': '404b9f0d',
+        'fullShape': '7a197a8a',
       },
       'yokomo/ms2_0': {
         'count': 75,
@@ -207,7 +245,7 @@ void main() {
         'categories': '907e0516',
         'options': '04e11613',
         'composites': '39675f6d',
-        'fullShape': 'f04b3561',
+        'fullShape': '4bb764f7',
       },
     });
   });

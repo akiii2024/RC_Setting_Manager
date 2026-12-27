@@ -221,7 +221,11 @@ class _AISettingAdvisorPageState extends State<AISettingAdvisorPage> {
     } catch (e) {
       debugLog('Failed to start AI consultation: $e');
       _showMessage(
-        _isEnglish ? 'Failed to start AI consultation.' : 'AI相談を開始できませんでした。',
+        e is AIAdvisorResponseException
+            ? e.message
+            : (_isEnglish
+                ? 'Failed to start AI consultation.'
+                : 'AI相談を開始できませんでした。'),
       );
     } finally {
       if (mounted) {
@@ -281,7 +285,9 @@ class _AISettingAdvisorPageState extends State<AISettingAdvisorPage> {
           _userFollowups -= 1;
         }
       });
-      _showMessage(_isEnglish ? 'Failed to send.' : '送信に失敗しました。');
+      _showMessage(e is AIAdvisorResponseException
+          ? e.message
+          : (_isEnglish ? 'Failed to send.' : '送信に失敗しました。'));
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -329,7 +335,9 @@ class _AISettingAdvisorPageState extends State<AISettingAdvisorPage> {
     } catch (e) {
       debugLog('Failed to generate AI advice: $e');
       _showMessage(
-        _isEnglish ? 'Failed to generate advice.' : '提案の生成に失敗しました。',
+        e is AIAdvisorResponseException
+            ? e.message
+            : (_isEnglish ? 'Failed to generate advice.' : '提案の生成に失敗しました。'),
       );
     } finally {
       if (mounted) {
@@ -524,7 +532,6 @@ class _AISettingAdvisorPageState extends State<AISettingAdvisorPage> {
             hintText: _isEnglish
                 ? 'Tire condition, frequency, recent changes, etc.'
                 : 'タイヤの状態、再現頻度、直前の変更など',
-            border: const OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: 8),
@@ -613,7 +620,6 @@ class _AISettingAdvisorPageState extends State<AISettingAdvisorPage> {
       initialValue: value,
       decoration: InputDecoration(
         labelText: title,
-        border: const OutlineInputBorder(),
       ),
       items: labels.keys
           .map(
@@ -693,7 +699,6 @@ class _AISettingAdvisorPageState extends State<AISettingAdvisorPage> {
                       minLines: 1,
                       decoration: InputDecoration(
                         hintText: _isEnglish ? 'Your answer' : '質問への回答',
-                        border: const OutlineInputBorder(),
                         counterText: '',
                       ),
                       onSubmitted: (_) => _sendMessage(),
@@ -811,7 +816,6 @@ class _AISettingAdvisorPageState extends State<AISettingAdvisorPage> {
           controller: _derivedNameController,
           decoration: InputDecoration(
             labelText: _isEnglish ? 'Derived setting name' : '派生セット名',
-            border: const OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: 12),
@@ -833,6 +837,12 @@ class _AISettingAdvisorPageState extends State<AISettingAdvisorPage> {
   }
 
   Widget _changeCard(int index, AdvisorSettingChange change) {
+    final provider = context.watch<SettingsProvider>();
+    final item = widget.settingDefinition.availableSettings
+        .where((item) => item.key == change.settingKey)
+        .firstOrNull;
+    final label =
+        item == null ? change.settingLabel : provider.settingLabel(item);
     final applicable = _validatedChanges.containsKey(index);
     final selected = _selectedChangeIndexes.contains(index);
     return Card(
@@ -849,7 +859,7 @@ class _AISettingAdvisorPageState extends State<AISettingAdvisorPage> {
               }
             : null,
         title: Text(
-          '${change.settingLabel}: ${change.currentValue} → ${change.proposedValue}',
+          '$label: ${change.currentValue} → ${change.proposedValue}',
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         subtitle: Padding(

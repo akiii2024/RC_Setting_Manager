@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'system_fonts_frame_cleanup.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:rc_setting_manager/app/app_theme.dart';
@@ -106,6 +107,7 @@ void main() {
       testWidgets(
           'About links work at narrow width and large text: English=$isEnglish dark=$isDark',
           (tester) async {
+        flushPendingSystemFontsFrame(tester);
         final sharedUrls = <String>[];
         binding.defaultBinaryMessenger.setMockMethodCallHandler(_shareChannel,
             (call) async {

@@ -25,6 +25,34 @@ mixin _CarSettingPaperEditor on State<CarSettingPage> {
 
   bool _useSimplePaperCopy() => true;
 
+  (Color accent, Color container, Color onContainer) _paperSectionColors(
+    ColorScheme colorScheme,
+    String category,
+  ) {
+    return switch (category) {
+      'front' || 'frontDamper' => (
+          colorScheme.primary,
+          colorScheme.primaryContainer,
+          colorScheme.onPrimaryContainer,
+        ),
+      'rear' || 'rearDamper' => (
+          colorScheme.secondary,
+          colorScheme.secondaryContainer,
+          colorScheme.onSecondaryContainer,
+        ),
+      'top' || 'other' => (
+          colorScheme.tertiary,
+          colorScheme.tertiaryContainer,
+          colorScheme.onTertiaryContainer,
+        ),
+      _ => (
+          colorScheme.onSurfaceVariant,
+          colorScheme.surfaceContainerHigh,
+          colorScheme.onSurface,
+        ),
+    };
+  }
+
   Widget _buildPaperEditorBody(BuildContext context, bool isEnglish) {
     if (_carSettingDefinition == null) {
       return Center(
@@ -55,6 +83,11 @@ mixin _CarSettingPaperEditor on State<CarSettingPage> {
             (stackedSectionHeight - stackedSectionGap) / 2;
         final memoHeight = isCompact ? 124.0 : 144.0;
         final theme = Theme.of(context);
+        final colorScheme = theme.colorScheme;
+        final frontColors = _paperSectionColors(colorScheme, 'front');
+        final rearColors = _paperSectionColors(colorScheme, 'rear');
+        final topColors = _paperSectionColors(colorScheme, 'top');
+        final memoColors = _paperSectionColors(colorScheme, 'memo');
 
         return SingleChildScrollView(
           child: Column(
@@ -70,7 +103,7 @@ mixin _CarSettingPaperEditor on State<CarSettingPage> {
                       ? 'Tap the same area you would look at on the paper sheet.'
                       : '紙で見る場所と同じ位置のセクションをタップして編集します。',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.75),
+                    color: colorScheme.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -87,7 +120,7 @@ mixin _CarSettingPaperEditor on State<CarSettingPage> {
                           subtitle:
                               _buildPaperSectionSubtitle('front', isEnglish),
                           icon: Icons.north_west_rounded,
-                          tint: const Color(0xFF1976D2),
+                          tint: frontColors.$1,
                           height: stackedButtonHeight,
                           isEnglish: isEnglish,
                         ),
@@ -98,7 +131,7 @@ mixin _CarSettingPaperEditor on State<CarSettingPage> {
                           subtitle: _buildPaperSectionSubtitle(
                               'frontDamper', isEnglish),
                           icon: Icons.swap_vert_rounded,
-                          tint: const Color(0xFF3949AB),
+                          tint: frontColors.$1,
                           height: stackedButtonHeight,
                           isEnglish: isEnglish,
                         ),
@@ -115,7 +148,7 @@ mixin _CarSettingPaperEditor on State<CarSettingPage> {
                           subtitle:
                               _buildPaperSectionSubtitle('rear', isEnglish),
                           icon: Icons.north_east_rounded,
-                          tint: const Color(0xFF00897B),
+                          tint: rearColors.$1,
                           height: stackedButtonHeight,
                           isEnglish: isEnglish,
                         ),
@@ -126,7 +159,7 @@ mixin _CarSettingPaperEditor on State<CarSettingPage> {
                           subtitle: _buildPaperSectionSubtitle(
                               'rearDamper', isEnglish),
                           icon: Icons.swap_vert_circle_rounded,
-                          tint: const Color(0xFF00796B),
+                          tint: rearColors.$1,
                           height: stackedButtonHeight,
                           isEnglish: isEnglish,
                         ),
@@ -146,7 +179,7 @@ mixin _CarSettingPaperEditor on State<CarSettingPage> {
                       title: isEnglish ? 'Top Deck' : 'トップ',
                       subtitle: _buildPaperSectionSubtitle('top', isEnglish),
                       icon: Icons.view_in_ar_rounded,
-                      tint: const Color(0xFF6A1B9A),
+                      tint: topColors.$1,
                       height: lowerRowHeight,
                       isEnglish: isEnglish,
                     ),
@@ -159,7 +192,7 @@ mixin _CarSettingPaperEditor on State<CarSettingPage> {
                       title: isEnglish ? 'Other' : 'その他',
                       subtitle: _buildPaperSectionSubtitle('other', isEnglish),
                       icon: Icons.tune_rounded,
-                      tint: const Color(0xFFEF6C00),
+                      tint: topColors.$1,
                       height: lowerRowHeight,
                       isEnglish: isEnglish,
                     ),
@@ -172,7 +205,7 @@ mixin _CarSettingPaperEditor on State<CarSettingPage> {
                 title: isEnglish ? 'Notes' : 'メモ',
                 subtitle: _buildPaperSectionSubtitle('memo', isEnglish),
                 icon: Icons.note_alt_rounded,
-                tint: const Color(0xFF5D4037),
+                tint: memoColors.$1,
                 height: memoHeight,
                 isEnglish: isEnglish,
                 showFavorite: false,
@@ -218,18 +251,11 @@ mixin _CarSettingPaperEditor on State<CarSettingPage> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: 0.3),
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
         ),
-        color: theme.colorScheme.surface,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: theme.colorScheme.surfaceContainerLow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -319,8 +345,8 @@ mixin _CarSettingPaperEditor on State<CarSettingPage> {
         _buildPaperPreviewItems(categorySettings, previewCount: previewCount);
     final canOpen = categorySettings.isNotEmpty;
 
-    return SizedBox(
-      height: height,
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: height),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -340,21 +366,7 @@ mixin _CarSettingPaperEditor on State<CarSettingPage> {
               border: Border.all(
                 color: tint.withValues(alpha: 0.32),
               ),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  tint.withValues(alpha: 0.16),
-                  theme.colorScheme.surface,
-                ],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: tint.withValues(alpha: 0.08),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              color: theme.colorScheme.surfaceContainerLow,
             ),
             child: Padding(
               padding: const EdgeInsets.all(18),
@@ -520,13 +532,13 @@ mixin _CarSettingPaperEditor on State<CarSettingPage> {
     final displayTitle = _paperCategoryTitle(category, isEnglish);
     final displaySubtitle = _paperCategorySubtitle(category, isEnglish);
 
-    return SizedBox(
-      height: height,
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: height),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final isMicro = constraints.maxHeight < 150;
-          final isTight = constraints.maxHeight < 205;
-          final isCompact = constraints.maxHeight < 235;
+          final isMicro = height < 150;
+          final isTight = height < 205;
+          final isCompact = height < 235;
           final contentPadding = isMicro
               ? const EdgeInsets.all(14)
               : isTight
@@ -772,12 +784,12 @@ mixin _CarSettingPaperEditor on State<CarSettingPage> {
     final theme = Theme.of(context);
     final canOpen = categorySettings.isNotEmpty;
 
-    return SizedBox(
-      height: height,
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: height),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final isMicro = constraints.maxHeight < 150;
-          final isTight = constraints.maxHeight < 205;
+          final isMicro = height < 150;
+          final isTight = height < 205;
           final contentPadding = isMicro
               ? const EdgeInsets.all(14)
               : isTight
@@ -844,184 +856,103 @@ mixin _CarSettingPaperEditor on State<CarSettingPage> {
                   border: Border.all(
                     color: tint.withValues(alpha: 0.32),
                   ),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      tint.withValues(alpha: 0.16),
-                      theme.colorScheme.surface,
-                    ],
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: tint.withValues(alpha: 0.08),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+                  color: theme.colorScheme.surfaceContainerLow,
                 ),
                 child: Padding(
                   padding: contentPadding,
-                  child: isMicro
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: isMicro ? 36 : 44,
+                            height: isMicro ? 36 : 44,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: tint.withValues(alpha: 0.14),
+                            ),
+                            child: Icon(
+                              icon,
+                              color: tint,
+                              size: isMicro ? 20 : 24,
+                            ),
+                          ),
+                          SizedBox(width: isMicro ? 10 : 12),
+                          Expanded(
+                            child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Container(
-                                  width: 34,
-                                  height: 34,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: tint.withValues(alpha: 0.16),
-                                  ),
-                                  child: Icon(icon, color: tint, size: 20),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        title,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: theme.textTheme.titleSmall
-                                            ?.copyWith(
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        subtitle,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style:
-                                            theme.textTheme.bodySmall?.copyWith(
-                                          color: theme.colorScheme.onSurface
-                                              .withValues(alpha: 0.72),
-                                          height: 1.25,
-                                        ),
-                                      ),
-                                    ],
+                                Text(
+                                  title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: (isMicro
+                                          ? theme.textTheme.titleSmall
+                                          : theme.textTheme.titleMedium)
+                                      ?.copyWith(
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                                const SizedBox(width: 6),
-                                Icon(
-                                  Icons.open_in_new_rounded,
-                                  size: 16,
-                                  color: theme.colorScheme.onSurface
-                                      .withValues(alpha: 0.55),
+                                const SizedBox(height: 2),
+                                Text(
+                                  subtitle,
+                                  maxLines: subtitleMaxLines,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                    height: 1.3,
+                                  ),
                                 ),
                               ],
                             ),
-                            const Spacer(),
-                            buildItemBadge(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
-                              showAction: false,
-                            ),
-                          ],
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  width: isMicro ? 40 : 44,
-                                  height: isMicro ? 40 : 44,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: tint.withValues(alpha: 0.16),
-                                  ),
-                                  child: Icon(icon, color: tint),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        title,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: theme.textTheme.titleMedium
-                                            ?.copyWith(
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        subtitle,
-                                        maxLines: subtitleMaxLines,
-                                        overflow: TextOverflow.ellipsis,
-                                        style:
-                                            theme.textTheme.bodySmall?.copyWith(
-                                          color: theme.colorScheme.onSurface
-                                              .withValues(alpha: 0.72),
-                                          height: 1.3,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Icon(
-                                  Icons.open_in_new_rounded,
-                                  size: 18,
-                                  color: theme.colorScheme.onSurface
-                                      .withValues(alpha: 0.55),
-                                ),
-                              ],
-                            ),
-                            SizedBox(height: isTight ? 10 : 14),
-                            if (!_useSimplePaperCopy()) ...[
-                              Text(
-                                isEnglish
-                                    ? 'Tap to open this section'
-                                    : 'タップしてこのセクションを開く',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                  color: tint,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                            SizedBox(height: isTight ? 8 : 12),
-                            if (!_useSimplePaperCopy())
-                              Expanded(
-                                child: Align(
-                                  alignment: Alignment.topLeft,
-                                  child: Text(
-                                    isEnglish
-                                        ? 'Open this area to edit the detailed values.'
-                                        : 'このエリアを開いて詳細な設定値を編集します。',
-                                    maxLines: isMicro ? 1 : 3,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme.colorScheme.onSurface
-                                          .withValues(alpha: 0.68),
-                                      height: 1.35,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            buildItemBadge(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                            ),
-                          ],
+                          ),
+                          const SizedBox(width: 6),
+                          Icon(
+                            Icons.open_in_new_rounded,
+                            size: isMicro ? 16 : 18,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
+                      if (!isMicro && !_useSimplePaperCopy()) ...[
+                        SizedBox(height: isTight ? 10 : 14),
+                        Text(
+                          isEnglish
+                              ? 'Tap to open this section'
+                              : 'タップしてこのセクションを開く',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: tint,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
+                        SizedBox(height: isTight ? 8 : 12),
+                        Text(
+                          isEnglish
+                              ? 'Open this area to edit the detailed values.'
+                              : 'このエリアを開いて詳細な設定値を編集します。',
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                      SizedBox(height: isMicro ? 12 : 16),
+                      buildItemBadge(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: isMicro ? 10 : 12,
+                          vertical: isMicro ? 6 : 8,
+                        ),
+                        showAction: !isMicro,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1196,7 +1127,8 @@ mixin _CarSettingPaperEditor on State<CarSettingPage> {
         continue;
       }
       final previewValue = _buildSettingPreviewValue(setting);
-      final previewItem = MapEntry(setting.label, previewValue);
+      final previewItem = MapEntry(
+          context.read<SettingsProvider>().settingLabel(setting), previewValue);
       if (previewValue == '-') {
         emptyItems.add(previewItem);
       } else {
@@ -1515,7 +1447,6 @@ mixin _CarSettingPaperEditor on State<CarSettingPage> {
       decoration: InputDecoration(
         labelText: isEnglish ? 'Setting Name' : 'セッティング名',
         hintText: isEnglish ? 'e.g. Race Setup 1' : '例: レースセットアップ1',
-        border: const OutlineInputBorder(),
         contentPadding: EdgeInsets.symmetric(
           horizontal: 16.0,
           vertical: dense ? 14.0 : 16.0,
@@ -1541,7 +1472,6 @@ mixin _CarSettingPaperEditor on State<CarSettingPage> {
                 decoration: InputDecoration(
                   labelText: isEnglish ? 'Track Name' : 'トラック名',
                   hintText: isEnglish ? 'e.g. Tamiya Circuit' : '例: タミヤサーキット',
-                  border: const OutlineInputBorder(),
                   contentPadding: EdgeInsets.symmetric(
                     horizontal: 16.0,
                     vertical: dense ? 14.0 : 16.0,

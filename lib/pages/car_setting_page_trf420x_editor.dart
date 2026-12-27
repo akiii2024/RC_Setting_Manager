@@ -65,7 +65,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
             TextFormField(
               decoration: InputDecoration(
                 labelText: isEnglish ? 'Ride Height' : '車高',
-                border: const OutlineInputBorder(),
                 suffixText: 'mm',
                 errorText: _numberInputErrorText('frontRideHeight'),
               ),
@@ -86,7 +85,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
             DropdownButtonFormField<int>(
               decoration: InputDecoration(
                 labelText: isEnglish ? 'Damper Position' : 'ダンパーポジション',
-                border: const OutlineInputBorder(),
               ),
               initialValue: settings['frontDamperPosition'] ?? 1,
               items: [
@@ -121,7 +119,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
             TextFormField(
               decoration: InputDecoration(
                 labelText: isEnglish ? 'Spring' : 'スプリング',
-                border: const OutlineInputBorder(),
               ),
               initialValue: settings['frontSpring'] ?? '',
               onChanged: (value) {
@@ -156,7 +153,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
             TextFormField(
               decoration: InputDecoration(
                 labelText: isEnglish ? 'Stabilizer' : 'スタビライザー',
-                border: const OutlineInputBorder(),
               ),
               initialValue: settings['frontStabilizer'] ?? '',
               onChanged: (value) {
@@ -176,7 +172,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
             TextFormField(
               decoration: InputDecoration(
                 labelText: isEnglish ? 'Caster Angle' : 'キャスター角',
-                border: const OutlineInputBorder(),
                 suffixText: '°',
                 errorText: _numberInputErrorText('frontCasterAngle'),
               ),
@@ -212,7 +207,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                     TextFormField(
                       decoration: InputDecoration(
                         labelText: isEnglish ? 'Inside (mm)' : '内側 (mm)',
-                        border: const OutlineInputBorder(),
                         errorText:
                             _numberInputErrorText('frontUpperArmSpacerInside'),
                       ),
@@ -232,7 +226,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                     TextFormField(
                       decoration: InputDecoration(
                         labelText: isEnglish ? 'Outside (mm)' : '外側 (mm)',
-                        border: const OutlineInputBorder(),
                         errorText:
                             _numberInputErrorText('frontUpperArmSpacerOutside'),
                       ),
@@ -259,7 +252,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                       decoration: InputDecoration(
                         labelText:
                             isEnglish ? 'Lower Arm Spacer' : 'ロアアームスペーサー (mm)',
-                        border: const OutlineInputBorder(),
                         errorText: _numberInputErrorText('frontLowerArmSpacer'),
                       ),
                       initialValue:
@@ -278,11 +270,10 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                 _buildTRF420XSettingsRow(
                   _buildTRF420XSettingFieldWithFavorite(
                     'frontWheelHub',
-                    'ホイールハブ',
+                    isEnglish ? 'Wheel Hub' : 'ホイールハブ',
                     TextFormField(
                       decoration: InputDecoration(
-                        labelText: 'ホイールハブ (mm)',
-                        border: const OutlineInputBorder(),
+                        labelText: isEnglish ? 'Wheel Hub (mm)' : 'ホイールハブ (mm)',
                         errorText: _numberInputErrorText('frontWheelHub'),
                       ),
                       initialValue:
@@ -295,11 +286,12 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                   ),
                   _buildTRF420XSettingFieldWithFavorite(
                     'frontWheelHubSpacer',
-                    'ホイールハブスペーサー',
+                    isEnglish ? 'Wheel Hub Spacer' : 'ホイールハブスペーサー',
                     TextFormField(
                       decoration: InputDecoration(
-                        labelText: 'ホイールハブスペーサー (mm)',
-                        border: const OutlineInputBorder(),
+                        labelText: isEnglish
+                            ? 'Wheel Hub Spacer (mm)'
+                            : 'ホイールハブスペーサー (mm)',
                         errorText: _numberInputErrorText('frontWheelHubSpacer'),
                       ),
                       initialValue:
@@ -318,11 +310,10 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                 _buildTRF420XSingleSetting(
                   _buildTRF420XSettingFieldWithFavorite(
                     'frontDroop',
-                    'ドループ',
+                    isEnglish ? 'Droop' : 'ドループ',
                     TextFormField(
                       decoration: InputDecoration(
-                        labelText: 'ドループ (mm)',
-                        border: const OutlineInputBorder(),
+                        labelText: isEnglish ? 'Droop (mm)' : 'ドループ (mm)',
                         errorText: _numberInputErrorText('frontDroop'),
                       ),
                       initialValue: settings['frontDroop']?.toString() ?? '0.0',
@@ -340,10 +331,10 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                 _buildTRF420XSingleSetting(
                   _buildTRF420XSettingFieldWithFavorite(
                     'frontDiffarentialPosition',
-                    'デフ位置',
+                    isEnglish ? 'Diff Position' : 'デフ位置',
                     Row(
                       children: [
-                        const Text('デフ位置: '),
+                        Text(isEnglish ? 'Diff Position: ' : 'デフ位置: '),
                         const SizedBox(width: 8),
                         ToggleButtons(
                           isSelected: [
@@ -356,14 +347,16 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                                   ['high', 'low'][index];
                             });
                           },
-                          children: const [
+                          children: [
                             Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 16),
-                              child: Text('高'),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 16),
+                              child: Text(isEnglish ? 'High' : '高'),
                             ),
                             Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 16),
-                              child: Text('低'),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 16),
+                              child: Text(isEnglish ? 'Low' : '低'),
                             ),
                           ],
                         ),
@@ -378,11 +371,11 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                 _buildTRF420XSettingsRow(
                   _buildTRF420XSettingFieldWithFavorite(
                     'frontSusMountFront',
-                    'サスマウント前',
+                    isEnglish ? 'Front Suspension Mount' : 'サスマウント前',
                     DropdownButtonFormField<String>(
-                      decoration: const InputDecoration(
-                        labelText: 'サスマウント前',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText:
+                            isEnglish ? 'Front Suspension Mount' : 'サスマウント前',
                       ),
                       initialValue: settings['frontSusMountFront'] == null ||
                               settings['frontSusMountFront'].toString().isEmpty
@@ -402,11 +395,11 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                   ),
                   _buildTRF420XSettingFieldWithFavorite(
                     'frontSusMountRear',
-                    'サスマウント後',
+                    isEnglish ? 'Rear Suspension Mount' : 'サスマウント後',
                     DropdownButtonFormField<String>(
-                      decoration: const InputDecoration(
-                        labelText: 'サスマウント後',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText:
+                            isEnglish ? 'Rear Suspension Mount' : 'サスマウント後',
                       ),
                       initialValue: settings['frontSusMountRear'] == null ||
                               settings['frontSusMountRear'].toString().isEmpty
@@ -432,18 +425,22 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                 _buildTRF420XSettingsRow(
                   _buildTRF420XSettingFieldWithFavorite(
                     'frontSusMountFrontShaftPosition',
-                    'サスマウント前シャフト位置',
+                    isEnglish ? 'Front Mount Shaft Position' : 'サスマウント前シャフト位置',
                     _buildTRF420XGridSelector(
-                      label: 'サスマウント前シャフト位置',
+                      label: isEnglish
+                          ? 'Front Mount Shaft Position'
+                          : 'サスマウント前シャフト位置',
                       settingKey: 'frontSusMountFrontShaftPosition',
                       size: 150,
                     ),
                   ),
                   _buildTRF420XSettingFieldWithFavorite(
                     'frontSusMountRearShaftPosition',
-                    'サスマウント後シャフト位置',
+                    isEnglish ? 'Rear Mount Shaft Position' : 'サスマウント後シャフト位置',
                     _buildTRF420XGridSelector(
-                      label: 'サスマウント後シャフト位置',
+                      label: isEnglish
+                          ? 'Rear Mount Shaft Position'
+                          : 'サスマウント後シャフト位置',
                       settingKey: 'frontSusMountRearShaftPosition',
                       size: 150,
                     ),
@@ -456,21 +453,28 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                 _buildTRF420XSettingsRow(
                   _buildTRF420XSettingFieldWithFavorite(
                     'frontDrive',
-                    'デフ種類',
+                    isEnglish ? 'Diff Type' : 'デフ種類',
                     DropdownButtonFormField<String>(
-                      decoration: const InputDecoration(
-                        labelText: 'デフ種類',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: isEnglish ? 'Diff Type' : 'デフ種類',
                       ),
                       initialValue: settings['frontDrive'] == null ||
                               settings['frontDrive'].toString().isEmpty
                           ? null
                           : settings['frontDrive'],
-                      items: const [
-                        DropdownMenuItem(value: 'スプール', child: Text('スプール')),
-                        DropdownMenuItem(value: 'ギアデフ', child: Text('ギアデフ')),
-                        DropdownMenuItem(value: 'ボールデフ', child: Text('ボールデフ')),
-                        DropdownMenuItem(value: 'ワンウェイ', child: Text('ワンウェイ')),
+                      items: [
+                        DropdownMenuItem(
+                            value: 'スプール',
+                            child: Text(isEnglish ? 'Spool' : 'スプール')),
+                        DropdownMenuItem(
+                            value: 'ギアデフ',
+                            child: Text(isEnglish ? 'Gear Diff' : 'ギアデフ')),
+                        DropdownMenuItem(
+                            value: 'ボールデフ',
+                            child: Text(isEnglish ? 'Ball Diff' : 'ボールデフ')),
+                        DropdownMenuItem(
+                            value: 'ワンウェイ',
+                            child: Text(isEnglish ? 'One-Way' : 'ワンウェイ')),
                       ],
                       onChanged: (value) {
                         setState(() {
@@ -481,11 +485,10 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                   ),
                   _buildTRF420XSettingFieldWithFavorite(
                     'frontDifferentialOil',
-                    'デフオイル',
+                    isEnglish ? 'Diff Oil' : 'デフオイル',
                     TextFormField(
-                      decoration: const InputDecoration(
-                        labelText: 'デフオイル',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: isEnglish ? 'Diff Oil' : 'デフオイル',
                       ),
                       initialValue: settings['frontDifferentialOil'] ?? '',
                       onChanged: (value) {
@@ -501,14 +504,14 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                 _buildTRF420XSingleSetting(
                   _buildTRF420XSettingField(
                     'frontDamperSettings',
-                    'フロントダンパー設定',
+                    isEnglish ? 'Front Damper Settings' : 'フロントダンパー設定',
                     _buildTRF420XExpandablePanel(
-                      title: 'フロントダンパー設定',
+                      title: isEnglish ? 'Front Damper Settings' : 'フロントダンパー設定',
                       children: [
                         const SizedBox(height: 8),
-                        const Text(
-                          'ダンパーオフセット (mm)',
-                          style: TextStyle(fontSize: 12),
+                        Text(
+                          isEnglish ? 'Damper Offset (mm)' : 'ダンパーオフセット (mm)',
+                          style: const TextStyle(fontSize: 12),
                         ),
                         const SizedBox(height: 16),
 
@@ -516,11 +519,11 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                         _buildTRF420XSettingsRow(
                           _buildTRF420XSettingFieldWithFavorite(
                             'frontDamperOffsetStay',
-                            'ステー',
+                            isEnglish ? 'Damper Stay' : 'ステー',
                             TextFormField(
                               decoration: InputDecoration(
-                                labelText: 'ステー (mm)',
-                                border: const OutlineInputBorder(),
+                                labelText:
+                                    isEnglish ? 'Damper Stay (mm)' : 'ステー (mm)',
                                 errorText: _numberInputErrorText(
                                     'frontDamperOffsetStay'),
                               ),
@@ -536,11 +539,12 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                           ),
                           _buildTRF420XSettingFieldWithFavorite(
                             'frontDamperOffsetArm',
-                            'サスアーム',
+                            isEnglish ? 'Suspension Arm' : 'サスアーム',
                             TextFormField(
                               decoration: InputDecoration(
-                                labelText: 'サスアーム (mm)',
-                                border: const OutlineInputBorder(),
+                                labelText: isEnglish
+                                    ? 'Suspension Arm (mm)'
+                                    : 'サスアーム (mm)',
                                 errorText: _numberInputErrorText(
                                     'frontDamperOffsetArm'),
                               ),
@@ -562,11 +566,11 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                         _buildTRF420XSettingsRow(
                           _buildTRF420XSettingFieldWithFavorite(
                             'frontDumperType',
-                            'ダンパータイプ',
+                            isEnglish ? 'Damper Type' : 'ダンパータイプ',
                             TextFormField(
-                              decoration: const InputDecoration(
-                                labelText: 'ダンパータイプ',
-                                border: OutlineInputBorder(),
+                              decoration: InputDecoration(
+                                labelText:
+                                    isEnglish ? 'Damper Type' : 'ダンパータイプ',
                               ),
                               initialValue: settings['frontDumperType'] ?? '',
                               onChanged: (value) {
@@ -578,11 +582,10 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                           ),
                           _buildTRF420XSettingFieldWithFavorite(
                             'frontDumperOilSeal',
-                            'オイルシール',
+                            isEnglish ? 'Oil Seal' : 'オイルシール',
                             TextFormField(
-                              decoration: const InputDecoration(
-                                labelText: 'オイルシール',
-                                border: OutlineInputBorder(),
+                              decoration: InputDecoration(
+                                labelText: isEnglish ? 'Oil Seal' : 'オイルシール',
                               ),
                               initialValue:
                                   settings['frontDumperOilSeal'] ?? '',
@@ -631,11 +634,11 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                         _buildTRF420XSettingsRow(
                           _buildTRF420XSettingFieldWithFavorite(
                             'frontDumperStroke',
-                            'ストローク長',
+                            isEnglish ? 'Stroke Length' : 'ストローク長',
                             TextFormField(
-                              decoration: const InputDecoration(
-                                labelText: 'ストローク長',
-                                border: OutlineInputBorder(),
+                              decoration: InputDecoration(
+                                labelText:
+                                    isEnglish ? 'Stroke Length' : 'ストローク長',
                               ),
                               initialValue: settings['frontDumperStroke'] ?? '',
                               onChanged: (value) {
@@ -647,11 +650,11 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
                           ),
                           _buildTRF420XSettingFieldWithFavorite(
                             'frontDumperAirHole',
-                            'エア抜き穴',
+                            isEnglish ? 'Bleed Hole' : 'エア抜き穴',
                             TextFormField(
-                              decoration: const InputDecoration(
-                                labelText: 'エア抜き穴(mm)',
-                                border: OutlineInputBorder(),
+                              decoration: InputDecoration(
+                                labelText:
+                                    isEnglish ? 'Bleed Hole (mm)' : 'エア抜き穴(mm)',
                               ),
                               initialValue:
                                   settings['frontDumperAirHole'] ?? '',
@@ -727,11 +730,11 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
           child: _buildTRF420XSettingField(key, label, inputWidget),
         ),
         Padding(
-          padding: const EdgeInsets.only(top: 20.0), // ラベルの高さに合わせて調整
+          padding: const EdgeInsets.only(top: 12.0),
           child: IconButton(
             icon: Icon(
               isFavorite ? Icons.star : Icons.star_border,
-              color: isFavorite ? Colors.amber : null,
+              color: isFavorite ? Theme.of(context).colorScheme.tertiary : null,
               size: 20,
             ),
             onPressed: () async {
@@ -747,11 +750,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
             tooltip: settingsProvider.isEnglish
                 ? (isFavorite ? 'Remove from favorites' : 'Add to favorites')
                 : (isFavorite ? 'よく使う項目から削除' : 'よく使う項目に追加'),
-            constraints: const BoxConstraints(
-              minWidth: 32,
-              minHeight: 32,
-            ),
-            padding: EdgeInsets.zero,
           ),
         ),
       ],
@@ -770,11 +768,11 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
       children: [
         Expanded(child: inputWidget),
         Padding(
-          padding: const EdgeInsets.only(top: 4.0),
+          padding: const EdgeInsets.only(top: 2.0),
           child: IconButton(
             icon: Icon(
               isFavorite ? Icons.star : Icons.star_border,
-              color: isFavorite ? Colors.amber : null,
+              color: isFavorite ? Theme.of(context).colorScheme.tertiary : null,
               size: 20,
             ),
             onPressed: () async {
@@ -790,11 +788,6 @@ mixin _CarSettingTrf420xEditor on State<CarSettingPage> {
             tooltip: settingsProvider.isEnglish
                 ? (isFavorite ? 'Remove from favorites' : 'Add to favorites')
                 : (isFavorite ? 'よく使う項目から削除' : 'よく使う項目に追加'),
-            constraints: const BoxConstraints(
-              minWidth: 32,
-              minHeight: 32,
-            ),
-            padding: EdgeInsets.zero,
           ),
         ),
       ],

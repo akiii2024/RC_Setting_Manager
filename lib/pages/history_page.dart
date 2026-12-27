@@ -11,7 +11,9 @@ import '../providers/settings_provider.dart';
 import '../services/telemetry_repository.dart';
 import '../utils/run_log_formatters.dart';
 import '../utils/settings_operation_feedback.dart';
+import 'car_selection_page.dart';
 import 'car_setting_page.dart';
+import 'quick_run_log_page.dart';
 import 'telemetry_analysis_page.dart';
 
 class HistoryPage extends StatefulWidget {
@@ -31,6 +33,12 @@ enum _HistoryView {
   runLogs,
 }
 
+enum _SettingSort {
+  newest,
+  oldest,
+  name,
+}
+
 enum _RunLogSort {
   newest,
   fastest,
@@ -38,20 +46,35 @@ enum _RunLogSort {
 
 class _HistoryPageState extends State<HistoryPage> {
   final Set<String> _runLogDeletesInFlight = <String>{};
+  final Set<String> _settingDeletesInFlight = <String>{};
+  final TextEditingController _settingSearchController =
+      TextEditingController();
   _HistoryView _selectedView = _HistoryView.settings;
+  _SettingSort _settingSort = _SettingSort.newest;
   _RunLogSort _runLogSort = _RunLogSort.newest;
+  String _settingSearchQuery = '';
+  String? _settingCarId;
   String? _runLogCarId;
   String? _runLogTagId;
+  bool _showSettingFilters = false;
+  bool _showRunLogFilters = false;
+
+  @override
+  void dispose() {
+    _settingSearchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Consumer<SettingsProvider>(
       builder: (context, settingsProvider, child) {
-        final savedSettings = widget.filterCar == null
+        final sourceSavedSettings = widget.filterCar == null
             ? settingsProvider.savedSettings
             : settingsProvider.savedSettings
                 .where((setting) => setting.car.id == widget.filterCar!.id)
                 .toList(growable: false);
+        final savedSettings = _applySettingFilters(sourceSavedSettings);
         final sourceRunLogs = widget.filterCar == null
             ? settingsProvider.runLogs
             : settingsProvider.runLogs
@@ -60,46 +83,98 @@ class _HistoryPageState extends State<HistoryPage> {
         final runLogs = _applyRunLogFilters(sourceRunLogs);
         final isEnglish = settingsProvider.isEnglish;
 
-        return Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: SegmentedButton<_HistoryView>(
-                segments: [
-                  ButtonSegment<_HistoryView>(
-                    value: _HistoryView.settings,
-                    icon: const Icon(Icons.tune_rounded),
-                    label: Text(isEnglish ? 'Settings' : '設定履歴'),
+        return SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    child: SegmentedButton<_HistoryView>(
+                      segments: [
+                        ButtonSegment<_HistoryView>(
+                          value: _HistoryView.settings,
+                          icon: const Icon(Icons.tune_rounded),
+                          label: Text(isEnglish ? 'Settings' : '設定履歴'),
+                        ),
+                        ButtonSegment<_HistoryView>(
+                          value: _HistoryView.runLogs,
+                          icon: const Icon(Icons.timer_rounded),
+                          label: Text(isEnglish ? 'Run Logs' : '走行ログ'),
+                        ),
+                      ],
+                      selected: {_selectedView},
+                      onSelectionChanged: (selection) {
+                        setState(() {
+                          _selectedView = selection.first;
+                        });
+                      },
+                    ),
                   ),
-                  ButtonSegment<_HistoryView>(
-                    value: _HistoryView.runLogs,
-                    icon: const Icon(Icons.timer_rounded),
-                    label: Text(isEnglish ? 'Run Logs' : '走行ログ'),
+                  Expanded(
+                    child: _selectedView == _HistoryView.settings
+                        ? _buildSettingsView(
+                            context,
+                            savedSettings,
+                            sourceSavedSettings,
+                            settingsProvider,
+                            isEnglish,
+                          )
+                        : _buildRunLogsView(
+                            context,
+                            runLogs,
+                            sourceRunLogs,
+                            settingsProvider,
+                            isEnglish,
+                          ),
                   ),
                 ],
-                selected: {_selectedView},
-                onSelectionChanged: (selection) {
-                  setState(() {
-                    _selectedView = selection.first;
-                  });
-                },
               ),
             ),
-            Expanded(
-              child: _selectedView == _HistoryView.settings
-                  ? _buildSettingsView(context, savedSettings, isEnglish)
-                  : _buildRunLogsView(
-                      context,
-                      runLogs,
-                      sourceRunLogs,
-                      settingsProvider,
-                      isEnglish,
-                    ),
-            ),
-          ],
+          ),
         );
       },
     );
+  }
+
+  List<SavedSetting> _applySettingFilters(
+    List<SavedSetting> sourceSavedSettings,
+  ) {
+    final query = _settingSearchQuery.trim().toLowerCase();
+    final filtered = sourceSavedSettings.where((setting) {
+      if (widget.filterCar == null &&
+          _settingCarId != null &&
+          setting.car.id != _settingCarId) {
+        return false;
+      }
+      if (query.isNotEmpty) {
+        final track = setting.settings['track']?.toString() ?? '';
+        final haystack =
+            '${setting.name} ${setting.car.name} ${setting.car.manufacturer.name} $track'
+                .toLowerCase();
+        if (!haystack.contains(query)) {
+          return false;
+        }
+      }
+      return true;
+    }).toList();
+
+    switch (_settingSort) {
+      case _SettingSort.newest:
+        filtered.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      case _SettingSort.oldest:
+        filtered.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      case _SettingSort.name:
+        filtered.sort((a, b) {
+          final compare = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+          if (compare != 0) return compare;
+          return b.createdAt.compareTo(a.createdAt);
+        });
+    }
+
+    return filtered;
   }
 
   List<RunLog> _applyRunLogFilters(List<RunLog> sourceRunLogs) {
@@ -141,9 +216,12 @@ class _HistoryPageState extends State<HistoryPage> {
   Widget _buildSettingsView(
     BuildContext context,
     List<SavedSetting> savedSettings,
+    List<SavedSetting> sourceSavedSettings,
+    SettingsProvider settingsProvider,
     bool isEnglish,
   ) {
-    if (savedSettings.isEmpty) {
+    final bottomPadding = widget.filterCar == null ? 120.0 : 24.0;
+    if (sourceSavedSettings.isEmpty) {
       return _buildEmptyState(
         context,
         icon: Icons.history_rounded,
@@ -159,17 +237,229 @@ class _HistoryPageState extends State<HistoryPage> {
             : (isEnglish
                 ? 'Saved settings for this car will appear here'
                 : 'この車両の保存済み設定がここに表示されます'),
+        actionLabel: isEnglish ? 'Create Setting' : '設定を作成',
+        actionIcon: Icons.add_rounded,
+        onAction: () {
+          final targetCar = widget.filterCar;
+          Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => targetCar == null
+                  ? const CarSelectionPage()
+                  : CarSettingPage(originalCar: targetCar),
+            ),
+          );
+        },
+        bottomPadding: bottomPadding,
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.only(top: 8, bottom: 24),
-      itemCount: savedSettings.length,
-      itemBuilder: (context, index) {
-        final setting = savedSettings[index];
-        return _buildHistoryItem(context, setting);
-      },
+    return Column(
+      children: [
+        _buildSettingControls(context, sourceSavedSettings, isEnglish),
+        Expanded(
+          child: savedSettings.isEmpty
+              ? _buildEmptyState(
+                  context,
+                  icon: Icons.filter_alt_off_rounded,
+                  title: isEnglish ? 'No matching settings' : '条件に合う設定履歴がありません',
+                  message: isEnglish
+                      ? 'Change the search keyword or car filter.'
+                      : '検索キーワードや車種の絞り込み条件を変更してください。',
+                  actionLabel: isEnglish ? 'Reset Filters' : '条件をリセット',
+                  actionIcon: Icons.refresh_rounded,
+                  onAction: _resetSettingFilters,
+                  bottomPadding: bottomPadding,
+                )
+              : ListView.builder(
+                  padding: EdgeInsets.only(top: 8, bottom: bottomPadding),
+                  itemCount: savedSettings.length,
+                  itemBuilder: (context, index) {
+                    final setting = savedSettings[index];
+                    return _buildHistoryItem(
+                      context,
+                      setting,
+                      settingsProvider,
+                      isEnglish,
+                    );
+                  },
+                ),
+        ),
+      ],
     );
+  }
+
+  void _resetSettingFilters() {
+    _settingSearchController.clear();
+    setState(() {
+      _settingSearchQuery = '';
+      _settingCarId = null;
+      _settingSort = _SettingSort.newest;
+    });
+  }
+
+  Widget _buildSettingControls(
+    BuildContext context,
+    List<SavedSetting> sourceSavedSettings,
+    bool isEnglish,
+  ) {
+    final cars = _uniqueCarsFromSavedSettings(sourceSavedSettings);
+    final selectedCarValue =
+        cars.any((car) => car.id == _settingCarId) ? (_settingCarId ?? '') : '';
+    final activeFilterCount =
+        (widget.filterCar == null && selectedCarValue.isNotEmpty ? 1 : 0) +
+            (_settingSort != _SettingSort.newest ? 1 : 0);
+
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const Key('history-setting-search-field'),
+                    controller: _settingSearchController,
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      labelText: isEnglish ? 'Search settings' : '設定を検索',
+                      hintText:
+                          isEnglish ? 'Name, car, or track' : '設定名・車種・トラック名',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _settingSearchQuery.isNotEmpty
+                          ? IconButton(
+                              tooltip: isEnglish ? 'Clear' : 'クリア',
+                              icon: const Icon(Icons.close_rounded),
+                              onPressed: () {
+                                _settingSearchController.clear();
+                                setState(() {
+                                  _settingSearchQuery = '';
+                                });
+                              },
+                            )
+                          : null,
+                    ),
+                    onChanged: (value) {
+                      setState(() {
+                        _settingSearchQuery = value;
+                      });
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filledTonal(
+                  key: const Key('history-setting-filter-toggle'),
+                  tooltip: isEnglish ? 'Sort and filter' : '並び替え・絞り込み',
+                  isSelected: _showSettingFilters || activeFilterCount > 0,
+                  onPressed: () {
+                    setState(() {
+                      _showSettingFilters = !_showSettingFilters;
+                    });
+                  },
+                  icon: Badge(
+                    isLabelVisible: activeFilterCount > 0,
+                    label: Text('$activeFilterCount'),
+                    child: Icon(
+                      _showSettingFilters
+                          ? Icons.expand_less_rounded
+                          : Icons.filter_list_rounded,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (_showSettingFilters) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: Text(isEnglish ? 'Newest' : '新しい順'),
+                    selected: _settingSort == _SettingSort.newest,
+                    onSelected: (_) {
+                      setState(() => _settingSort = _SettingSort.newest);
+                    },
+                  ),
+                  ChoiceChip(
+                    label: Text(isEnglish ? 'Oldest' : '古い順'),
+                    selected: _settingSort == _SettingSort.oldest,
+                    onSelected: (_) {
+                      setState(() => _settingSort = _SettingSort.oldest);
+                    },
+                  ),
+                  ChoiceChip(
+                    label: Text(isEnglish ? 'Name' : '名前順'),
+                    selected: _settingSort == _SettingSort.name,
+                    onSelected: (_) {
+                      setState(() => _settingSort = _SettingSort.name);
+                    },
+                  ),
+                ],
+              ),
+              if (widget.filterCar == null) ...[
+                const SizedBox(height: 12),
+                KeyedSubtree(
+                  key: const Key('history-setting-car-filter'),
+                  child: DropdownButtonFormField<String>(
+                    key: ValueKey('history-setting-car-$selectedCarValue'),
+                    initialValue: selectedCarValue,
+                    decoration: InputDecoration(
+                      labelText: isEnglish ? 'Car' : '車種',
+                      prefixIcon: const Icon(Icons.directions_car_rounded),
+                    ),
+                    items: [
+                      DropdownMenuItem<String>(
+                        value: '',
+                        child: Text(isEnglish ? 'All cars' : 'すべての車種'),
+                      ),
+                      ...cars.map(
+                        (car) => DropdownMenuItem<String>(
+                          value: car.id,
+                          child: Text(car.name),
+                        ),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      setState(() {
+                        _settingCarId =
+                            value == null || value.isEmpty ? null : value;
+                      });
+                    },
+                  ),
+                ),
+              ],
+              if (activeFilterCount > 0 || _settingSearchQuery.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: _resetSettingFilters,
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: Text(isEnglish ? 'Reset' : '条件をリセット'),
+                  ),
+                ),
+              ],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Car> _uniqueCarsFromSavedSettings(List<SavedSetting> settings) {
+    final seen = <String>{};
+    final cars = <Car>[];
+    for (final setting in settings) {
+      if (seen.add(setting.car.id)) {
+        cars.add(setting.car);
+      }
+    }
+    cars.sort((a, b) => a.name.compareTo(b.name));
+    return cars;
   }
 
   Widget _buildRunLogsView(
@@ -179,6 +469,7 @@ class _HistoryPageState extends State<HistoryPage> {
     SettingsProvider settingsProvider,
     bool isEnglish,
   ) {
+    final bottomPadding = widget.filterCar == null ? 120.0 : 24.0;
     if (sourceRunLogs.isEmpty) {
       return _buildEmptyState(
         context,
@@ -191,6 +482,17 @@ class _HistoryPageState extends State<HistoryPage> {
         message: isEnglish
             ? 'Quick run logs will appear here after each run.'
             : '走行後に記録したタイムと感触がここに表示されます',
+        actionLabel: isEnglish ? 'Record Run Memo' : '走行メモを記録',
+        actionIcon: Icons.add_rounded,
+        onAction: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => QuickRunLogPage(initialCar: widget.filterCar),
+            ),
+          );
+        },
+        bottomPadding: bottomPadding,
       );
     }
 
@@ -210,9 +512,18 @@ class _HistoryPageState extends State<HistoryPage> {
                   message: isEnglish
                       ? 'Change the car, tag, or sort filters.'
                       : '車種やタグの絞り込み条件を変更してください。',
+                  actionLabel: isEnglish ? 'Reset Filters' : '条件をリセット',
+                  actionIcon: Icons.refresh_rounded,
+                  onAction: () {
+                    setState(() {
+                      _runLogCarId = null;
+                      _runLogTagId = null;
+                    });
+                  },
+                  bottomPadding: bottomPadding,
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.only(top: 8, bottom: 24),
+                  padding: EdgeInsets.only(top: 8, bottom: bottomPadding),
                   itemCount: runLogs.length,
                   itemBuilder: (context, index) {
                     final runLog = runLogs[index];
@@ -246,86 +557,141 @@ class _HistoryPageState extends State<HistoryPage> {
         cars.any((car) => car.id == _runLogCarId) ? (_runLogCarId ?? '') : '';
     final selectedTagValue =
         tagIds.contains(_runLogTagId) ? (_runLogTagId ?? '') : '';
+    final activeFilterCount =
+        (widget.filterCar == null && selectedCarValue.isNotEmpty ? 1 : 0) +
+            (selectedTagValue.isNotEmpty ? 1 : 0);
 
     return Card(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SegmentedButton<_RunLogSort>(
-              segments: [
-                ButtonSegment<_RunLogSort>(
-                  value: _RunLogSort.newest,
-                  icon: const Icon(Icons.schedule_rounded),
-                  label: Text(isEnglish ? 'Newest' : '新しい順'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SegmentedButton<_RunLogSort>(
+                  segments: [
+                    ButtonSegment<_RunLogSort>(
+                      value: _RunLogSort.newest,
+                      icon: const Icon(Icons.schedule_rounded),
+                      label: Text(isEnglish ? 'Newest' : '新しい順'),
+                    ),
+                    ButtonSegment<_RunLogSort>(
+                      value: _RunLogSort.fastest,
+                      icon: const Icon(Icons.speed_rounded),
+                      label: Text(isEnglish ? 'Fastest' : 'タイム順'),
+                    ),
+                  ],
+                  selected: {_runLogSort},
+                  onSelectionChanged: (selection) {
+                    setState(() {
+                      _runLogSort = selection.first;
+                    });
+                  },
                 ),
-                ButtonSegment<_RunLogSort>(
-                  value: _RunLogSort.fastest,
-                  icon: const Icon(Icons.speed_rounded),
-                  label: Text(isEnglish ? 'Fastest' : 'タイム順'),
+                FilterChip(
+                  key: const Key('history-runlog-filter-toggle'),
+                  avatar: Icon(
+                    _showRunLogFilters
+                        ? Icons.expand_less_rounded
+                        : Icons.filter_list_rounded,
+                    size: 18,
+                  ),
+                  label: Text(
+                    activeFilterCount > 0
+                        ? (isEnglish
+                            ? 'Filters ($activeFilterCount)'
+                            : '絞り込み ($activeFilterCount)')
+                        : (isEnglish ? 'Filters' : '絞り込み'),
+                  ),
+                  selected: _showRunLogFilters || activeFilterCount > 0,
+                  onSelected: (_) {
+                    setState(() {
+                      _showRunLogFilters = !_showRunLogFilters;
+                    });
+                  },
                 ),
               ],
-              selected: {_runLogSort},
-              onSelectionChanged: (selection) {
-                setState(() {
-                  _runLogSort = selection.first;
-                });
-              },
             ),
-            const SizedBox(height: 12),
-            if (widget.filterCar == null) ...[
+            if (_showRunLogFilters) ...[
+              const SizedBox(height: 12),
+              if (widget.filterCar == null) ...[
+                DropdownButtonFormField<String>(
+                  key: ValueKey('history-runlog-car-$selectedCarValue'),
+                  initialValue: selectedCarValue,
+                  decoration: InputDecoration(
+                    labelText: isEnglish ? 'Car' : '車種',
+                    prefixIcon: const Icon(Icons.directions_car_rounded),
+                  ),
+                  items: [
+                    DropdownMenuItem<String>(
+                      value: '',
+                      child: Text(isEnglish ? 'All cars' : 'すべての車種'),
+                    ),
+                    ...cars.map(
+                      (car) => DropdownMenuItem<String>(
+                        value: car.id,
+                        child: Text(car.name),
+                      ),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    setState(() {
+                      _runLogCarId =
+                          value == null || value.isEmpty ? null : value;
+                    });
+                  },
+                ),
+                const SizedBox(height: 12),
+              ],
               DropdownButtonFormField<String>(
-                initialValue: selectedCarValue,
+                key: ValueKey('history-runlog-tag-$selectedTagValue'),
+                initialValue: selectedTagValue,
                 decoration: InputDecoration(
-                  labelText: isEnglish ? 'Car' : '車種',
-                  prefixIcon: const Icon(Icons.directions_car_rounded),
+                  labelText: isEnglish ? 'Feel tag' : 'フィーリングタグ',
+                  prefixIcon: const Icon(Icons.sell_rounded),
                 ),
                 items: [
                   DropdownMenuItem<String>(
                     value: '',
-                    child: Text(isEnglish ? 'All cars' : 'すべての車種'),
+                    child: Text(isEnglish ? 'All tags' : 'すべてのタグ'),
                   ),
-                  ...cars.map(
-                    (car) => DropdownMenuItem<String>(
-                      value: car.id,
-                      child: Text(car.name),
+                  ...tagIds.map(
+                    (tagId) => DropdownMenuItem<String>(
+                      value: tagId,
+                      child: Text(runFeelTagLabel(tagId, isEnglish)),
                     ),
                   ),
                 ],
                 onChanged: (value) {
                   setState(() {
-                    _runLogCarId =
+                    _runLogTagId =
                         value == null || value.isEmpty ? null : value;
                   });
                 },
               ),
-              const SizedBox(height: 12),
-            ],
-            DropdownButtonFormField<String>(
-              initialValue: selectedTagValue,
-              decoration: InputDecoration(
-                labelText: isEnglish ? 'Feel tag' : 'フィーリングタグ',
-                prefixIcon: const Icon(Icons.sell_rounded),
-              ),
-              items: [
-                DropdownMenuItem<String>(
-                  value: '',
-                  child: Text(isEnglish ? 'All tags' : 'すべてのタグ'),
-                ),
-                ...tagIds.map(
-                  (tagId) => DropdownMenuItem<String>(
-                    value: tagId,
-                    child: Text(runFeelTagLabel(tagId, isEnglish)),
+              if (activeFilterCount > 0) ...[
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: () {
+                      setState(() {
+                        _runLogCarId = null;
+                        _runLogTagId = null;
+                      });
+                    },
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: Text(isEnglish ? 'Reset' : '条件をリセット'),
                   ),
                 ),
               ],
-              onChanged: (value) {
-                setState(() {
-                  _runLogTagId = value == null || value.isEmpty ? null : value;
-                });
-              },
-            ),
+            ],
           ],
         ),
       ),
@@ -349,85 +715,85 @@ class _HistoryPageState extends State<HistoryPage> {
     required IconData icon,
     required String title,
     required String message,
+    String? actionLabel,
+    IconData? actionIcon,
+    VoidCallback? onAction,
+    double bottomPadding = 24,
   }) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32.0),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(32, 32, 32, 32 + bottomPadding),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
               decoration: BoxDecoration(
-                color: colorScheme.secondary.withValues(alpha: 0.1),
+                color: colorScheme.secondaryContainer,
                 shape: BoxShape.circle,
               ),
               padding: const EdgeInsets.all(24),
               child: Icon(
                 icon,
-                size: 80,
-                color: colorScheme.secondary,
+                size: 64,
+                color: colorScheme.onSecondaryContainer,
               ),
             ),
             const SizedBox(height: 24),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 12),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 16,
-                color: colorScheme.onSurface.withValues(alpha: 0.6),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
               ),
             ),
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: onAction,
+                icon: Icon(actionIcon ?? Icons.add_rounded),
+                label: Text(actionLabel),
+              ),
+            ],
           ],
         ),
       ),
     );
   }
 
-  Widget _buildHistoryItem(BuildContext context, SavedSetting setting) {
-    final settingsProvider = Provider.of<SettingsProvider>(context);
-    final isEnglish = settingsProvider.isEnglish;
+  Widget _buildHistoryItem(
+    BuildContext context,
+    SavedSetting setting,
+    SettingsProvider settingsProvider,
+    bool isEnglish,
+  ) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => CarSettingPage(
-                originalCar: setting.car,
-                savedSettings: setting.settings,
-                settingName: setting.name,
-                savedSettingId: setting.id,
-              ),
-            ),
-          );
-        },
+        borderRadius: BorderRadius.circular(24),
+        onTap: () => _openSavedSetting(context, setting),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
               CircleAvatar(
-                backgroundColor:
-                    theme.colorScheme.secondary.withValues(alpha: 0.1),
+                backgroundColor: colorScheme.secondaryContainer,
                 radius: 28,
                 child: Icon(
                   Icons.sports_motorsports_rounded,
-                  color: theme.colorScheme.secondary,
+                  color: colorScheme.onSecondaryContainer,
                   size: 28,
                 ),
               ),
@@ -438,9 +804,8 @@ class _HistoryPageState extends State<HistoryPage> {
                   children: [
                     Text(
                       setting.name,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     if (setting.kind == SavedSettingKind.runResult) ...[
@@ -475,17 +840,16 @@ class _HistoryPageState extends State<HistoryPage> {
                         Icon(
                           Icons.directions_car_rounded,
                           size: 18,
-                          color: theme.colorScheme.onSurface
-                              .withValues(alpha: 0.6),
+                          color: colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          setting.car.name,
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: theme.colorScheme.onSurface
-                                .withValues(alpha: 0.6),
-                            fontWeight: FontWeight.w500,
+                        Expanded(
+                          child: Text(
+                            setting.car.name,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
                       ],
@@ -496,16 +860,15 @@ class _HistoryPageState extends State<HistoryPage> {
                         Icon(
                           Icons.calendar_today_rounded,
                           size: 16,
-                          color: theme.colorScheme.onSurface
-                              .withValues(alpha: 0.5),
+                          color: colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          _formatDate(setting.createdAt, isEnglish),
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: theme.colorScheme.onSurface
-                                .withValues(alpha: 0.5),
+                        Expanded(
+                          child: Text(
+                            _formatDate(setting.createdAt, isEnglish),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
                           ),
                         ),
                       ],
@@ -513,16 +876,195 @@ class _HistoryPageState extends State<HistoryPage> {
                   ],
                 ),
               ),
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 16,
-                color: theme.colorScheme.primary,
+              PopupMenuButton<String>(
+                tooltip: isEnglish ? 'More actions' : 'メニュー',
+                icon: Icon(
+                  Icons.more_vert_rounded,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                onSelected: (value) {
+                  if (value == 'edit') {
+                    _openSavedSetting(context, setting);
+                  } else if (value == 'duplicate') {
+                    _duplicateSavedSetting(context, setting, isEnglish);
+                  } else if (value == 'delete') {
+                    _confirmDeleteSetting(
+                      context,
+                      settingsProvider,
+                      setting,
+                      isEnglish,
+                    );
+                  }
+                },
+                itemBuilder: (context) => [
+                  PopupMenuItem<String>(
+                    value: 'edit',
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.edit_rounded,
+                          size: 20,
+                          color: colorScheme.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(isEnglish ? 'Edit' : '編集'),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem<String>(
+                    value: 'duplicate',
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.copy_rounded,
+                          size: 20,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: Text(
+                            isEnglish ? 'Duplicate as new' : '複製して新規作成',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem<String>(
+                    value: 'delete',
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.delete_outline_rounded,
+                          size: 20,
+                          color: colorScheme.error,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          isEnglish ? 'Delete' : '削除',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.error,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  void _duplicateSavedSetting(
+    BuildContext context,
+    SavedSetting setting,
+    bool isEnglish,
+  ) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CarSettingPage(
+          originalCar: setting.car,
+          savedSettings: _deepCopySettingsMap(setting.settings),
+          settingName:
+              isEnglish ? '${setting.name} (Copy)' : '${setting.name} (コピー)',
+          savedSettingId: null,
+        ),
+      ),
+    );
+  }
+
+  Map<String, dynamic> _deepCopySettingsMap(Map<String, dynamic> source) {
+    return <String, dynamic>{
+      for (final entry in source.entries)
+        entry.key: _deepCopySettingValue(entry.value),
+    };
+  }
+
+  dynamic _deepCopySettingValue(dynamic value) {
+    if (value is Map<String, dynamic>) {
+      return _deepCopySettingsMap(value);
+    }
+    if (value is Map) {
+      return <dynamic, dynamic>{
+        for (final entry in value.entries)
+          entry.key: _deepCopySettingValue(entry.value),
+      };
+    }
+    if (value is List) {
+      return value.map(_deepCopySettingValue).toList();
+    }
+    if (value is Set) {
+      return value.map(_deepCopySettingValue).toSet();
+    }
+    return value;
+  }
+
+  Future<void> _confirmDeleteSetting(
+    BuildContext context,
+    SettingsProvider settingsProvider,
+    SavedSetting setting,
+    bool isEnglish,
+  ) async {
+    if (_settingDeletesInFlight.contains(setting.id)) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final colorScheme = Theme.of(dialogContext).colorScheme;
+        return AlertDialog(
+          title: Text(isEnglish ? 'Delete setting?' : '設定を削除しますか？'),
+          content: Text(
+            isEnglish
+                ? 'Delete "${setting.name}"? This action cannot be undone.'
+                : '「${setting.name}」を削除しますか？この操作は元に戻せません。',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(isEnglish ? 'Cancel' : 'キャンセル'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: colorScheme.error,
+                foregroundColor: colorScheme.onError,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(isEnglish ? 'Delete' : '削除する'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !context.mounted) return;
+    if (!_settingDeletesInFlight.add(setting.id)) return;
+    try {
+      final result = await settingsProvider.deleteSetting(setting.id);
+      if (!context.mounted ||
+          !handleSettingsOperationResult(
+            context,
+            result,
+            isEnglish: isEnglish,
+          )) {
+        return;
+      }
+      final deleted = switch (result) {
+        SettingsOperationSuccess<bool>(:final value) => value ?? false,
+        SettingsOperationFailure<bool>() => false,
+      };
+      if (!deleted) return;
+
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(isEnglish ? 'Setting deleted.' : '設定を削除しました。'),
+        ),
+      );
+    } finally {
+      _settingDeletesInFlight.remove(setting.id);
+    }
   }
 
   Widget _buildRunLogItem(
@@ -543,8 +1085,6 @@ class _HistoryPageState extends State<HistoryPage> {
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -553,10 +1093,10 @@ class _HistoryPageState extends State<HistoryPage> {
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: colorScheme.primary.withValues(alpha: 0.1),
+                  backgroundColor: colorScheme.primaryContainer,
                   child: Icon(
                     Icons.timer_rounded,
-                    color: colorScheme.primary,
+                    color: colorScheme.onPrimaryContainer,
                   ),
                 ),
                 const SizedBox(width: 12),

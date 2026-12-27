@@ -6,7 +6,6 @@ import '../providers/settings_provider.dart';
 import '../providers/app_mode_provider.dart';
 import '../data/car_settings_definitions.dart';
 import '../models/car_setting_definition.dart';
-import '../models/car.dart';
 import '../models/saved_setting.dart';
 import '../models/settings_operation_result.dart';
 import '../utils/settings_operation_feedback.dart';
@@ -58,7 +57,6 @@ class _LoginPageState extends State<LoginPage> {
             content: Text(settingsProvider.isEnglish
                 ? 'Offline mode enabled.'
                 : 'オフラインモードを有効にしました。'),
-            backgroundColor: Colors.green,
           ),
         );
         Navigator.of(context).pushAndRemoveUntil(
@@ -76,7 +74,6 @@ class _LoginPageState extends State<LoginPage> {
                   ? 'Failed to enable offline mode.'
                   : 'オフラインモードの有効化に失敗しました。',
             ),
-            backgroundColor: Colors.red,
           ),
         );
       }
@@ -115,7 +112,6 @@ class _LoginPageState extends State<LoginPage> {
             content: Text(isEnglish
                 ? 'Online mode (Beta) enabled.'
                 : 'オンラインモード（ベータ）を有効にしました。'),
-            backgroundColor: Colors.green,
           ),
         );
         Navigator.of(context).pushReplacementNamed('/');
@@ -128,7 +124,6 @@ class _LoginPageState extends State<LoginPage> {
             content: Text(isEnglish
                 ? 'Failed to enable online mode.'
                 : 'オンラインモードの有効化に失敗しました。'),
-            backgroundColor: Colors.red,
           ),
         );
       }
@@ -195,7 +190,6 @@ class _LoginPageState extends State<LoginPage> {
                     ? 'Account created successfully!'
                     : 'アカウントが正常に作成されました！',
               ),
-              backgroundColor: Colors.green,
             ),
           );
         }
@@ -212,7 +206,6 @@ class _LoginPageState extends State<LoginPage> {
                     ? 'Signed in successfully!'
                     : 'サインインが完了しました！',
               ),
-              backgroundColor: Colors.green,
             ),
           );
         }
@@ -226,7 +219,6 @@ class _LoginPageState extends State<LoginPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(_getErrorMessage(e.toString())),
-            backgroundColor: Colors.red,
           ),
         );
       }
@@ -271,7 +263,12 @@ class _LoginPageState extends State<LoginPage> {
       return isEnglish
           ? 'Network error. Please check your internet connection.'
           : 'ネットワークエラーです。インターネット接続を確認してください。';
-    } else if (error.contains('Firebase認証は現在利用できません')) {
+    } else if (error.contains('オンラインモード（ベータ）を有効にしてください。')) {
+      return isEnglish
+          ? 'Enable online mode (Beta) to continue.'
+          : 'オンラインモード（ベータ）を有効にしてください。';
+    } else if (error.contains('Firebase認証は現在利用できません') ||
+        error.contains('Firebase認証がまだ利用できません。')) {
       return isEnglish
           ? 'Firebase authentication is not available. Please check Firebase configuration.'
           : 'Firebase認証が利用できません。Firebase設定を確認してください。';
@@ -291,7 +288,6 @@ class _LoginPageState extends State<LoginPage> {
                 ? 'Please enter your email address first.'
                 : 'まずメールアドレスを入力してください。',
           ),
-          backgroundColor: Colors.orange,
         ),
       );
       return;
@@ -317,7 +313,6 @@ class _LoginPageState extends State<LoginPage> {
                   ? 'Password reset email sent!'
                   : 'パスワードリセットメールを送信しました！',
             ),
-            backgroundColor: Colors.green,
           ),
         );
       }
@@ -326,7 +321,6 @@ class _LoginPageState extends State<LoginPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(_getErrorMessage(e.toString())),
-            backgroundColor: Colors.red,
           ),
         );
       }
@@ -358,7 +352,6 @@ class _LoginPageState extends State<LoginPage> {
                   ? 'Signed in as guest!'
                   : 'ゲストとしてサインインしました！',
             ),
-            backgroundColor: Colors.green,
           ),
         );
         Navigator.of(context).pushReplacementNamed('/');
@@ -368,7 +361,6 @@ class _LoginPageState extends State<LoginPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(_getErrorMessage(e.toString())),
-            backgroundColor: Colors.red,
           ),
         );
       }
@@ -411,7 +403,6 @@ class _LoginPageState extends State<LoginPage> {
                   ? 'Account created successfully! Your guest data has been preserved.'
                   : 'アカウントが正常に作成されました！ゲストデータは保持されています。',
             ),
-            backgroundColor: Colors.green,
           ),
         );
         Navigator.of(context).pushReplacementNamed('/');
@@ -422,7 +413,6 @@ class _LoginPageState extends State<LoginPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(_getErrorMessage(e.toString())),
-            backgroundColor: Colors.red,
           ),
         );
       }
@@ -507,7 +497,7 @@ class _LoginPageState extends State<LoginPage> {
         return NewSavedSettingInput(
           name: isEnglish ? 'Demo - ${car.name}' : 'デモ - ${car.name}',
           car: car,
-          settings: _generateDemoSettingsForCar(car, definition),
+          settings: _generateDemoSettingsForCar(definition, isEnglish),
         );
       }).toList(growable: false);
       final result = await settingsProvider.addSettingsBatch(inputs);
@@ -544,7 +534,6 @@ class _LoginPageState extends State<LoginPage> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(
               isEnglish ? 'Failed to start demo mode.' : 'デモモードの開始に失敗しました。'),
-          backgroundColor: Colors.red,
         ));
       }
     } finally {
@@ -558,7 +547,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Map<String, dynamic> _generateDemoSettingsForCar(
-      Car car, CarSettingDefinition? definition) {
+      CarSettingDefinition? definition, bool isEnglish) {
     final Map<String, dynamic> demo = {};
 
     if (definition != null) {
@@ -576,8 +565,8 @@ class _LoginPageState extends State<LoginPage> {
     demo.putIfAbsent('humidity', () => 50);
     demo.putIfAbsent('trackTemp', () => 30);
     demo.putIfAbsent('surface', () => 'カーペット');
-    demo.putIfAbsent('condition', () => 'ドライ');
-    demo.putIfAbsent('memo', () => 'デモデータです');
+    demo.putIfAbsent('condition', () => isEnglish ? 'Dry' : 'ドライ');
+    demo.putIfAbsent('memo', () => isEnglish ? 'Demo data' : 'デモデータです');
 
     return demo;
   }
@@ -642,7 +631,6 @@ class _LoginPageState extends State<LoginPage> {
     }
 
     return Card(
-      elevation: 2,
       margin: const EdgeInsets.only(bottom: 24),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -651,7 +639,8 @@ class _LoginPageState extends State<LoginPage> {
           children: [
             Row(
               children: [
-                const Icon(Icons.cloud_sync, color: Colors.blue),
+                Icon(Icons.cloud_sync,
+                    color: Theme.of(context).colorScheme.primary),
                 const SizedBox(width: 8),
                 Text(
                   isEnglish ? 'Connection mode' : '接続モード',
@@ -667,7 +656,7 @@ class _LoginPageState extends State<LoginPage> {
               style: Theme.of(context)
                   .textTheme
                   .bodyMedium
-                  ?.copyWith(color: Colors.orange[700]),
+                  ?.copyWith(color: Theme.of(context).colorScheme.tertiary),
             ),
             const SizedBox(height: 8),
             Text(
@@ -823,7 +812,7 @@ class _LoginPageState extends State<LoginPage> {
                         ? 'Sign in to access your saved settings'
                         : '保存された設定にアクセスするためにサインインしてください'),
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Colors.grey[600],
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                 textAlign: TextAlign.center,
               ),
@@ -911,7 +900,9 @@ class _LoginPageState extends State<LoginPage> {
                               : 'ゲストアカウントを永続アカウントに変換します',
                           style:
                               Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: Colors.grey[600],
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
                                   ),
                           textAlign: TextAlign.center,
                         ),
@@ -965,7 +956,7 @@ class _LoginPageState extends State<LoginPage> {
               ),
               const SizedBox(height: 24),
               Divider(
-                color: Colors.grey[300],
+                color: Theme.of(context).colorScheme.outlineVariant,
                 thickness: 1,
               ),
               const SizedBox(height: 16),
@@ -983,7 +974,7 @@ class _LoginPageState extends State<LoginPage> {
                     ? 'Guest mode allows you to save settings locally and sync to cloud without creating an account'
                     : 'ゲストモードでは、アカウントを作成せずに設定をローカルに保存し、クラウドに同期できます',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Colors.grey[600],
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                 textAlign: TextAlign.center,
               ),

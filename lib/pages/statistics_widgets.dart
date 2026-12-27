@@ -3,20 +3,28 @@ part of 'statistics_page.dart';
 class _InfoChip extends StatelessWidget {
   final String label;
   final String value;
+  final Color? foregroundColor;
 
   const _InfoChip({
     required this.label,
     required this.value,
+    this.foregroundColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final foreground = foregroundColor ??
+        (theme.brightness == Brightness.dark
+            ? theme.colorScheme.onPrimaryContainer
+            : theme.colorScheme.onPrimary);
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.16),
+        color: theme.colorScheme.scrim.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+        border: Border.all(color: foreground.withValues(alpha: 0.24)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -24,17 +32,17 @@ class _InfoChip extends StatelessWidget {
         children: [
           Text(
             label,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Colors.white.withValues(alpha: 0.85),
-                ),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: foreground,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
             value,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                ),
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: foreground,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ],
       ),
@@ -46,48 +54,56 @@ class _FrostedPanel extends StatelessWidget {
   final String label;
   final String value;
   final String? subtitle;
+  final Color? foregroundColor;
 
   const _FrostedPanel({
     required this.label,
     required this.value,
     this.subtitle,
+    this.foregroundColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final foreground = foregroundColor ??
+        (theme.brightness == Brightness.dark
+            ? theme.colorScheme.onPrimaryContainer
+            : theme.colorScheme.onPrimary);
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.12),
+        color: theme.colorScheme.scrim.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+        border: Border.all(color: foreground.withValues(alpha: 0.24)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Colors.white.withValues(alpha: 0.85),
-                ),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: foreground,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             value,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                ),
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: foreground,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           if (subtitle != null) ...[
             const SizedBox(height: 6),
             Text(
               subtitle!,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.82),
-                  ),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: foreground,
+              ),
             ),
           ],
         ],
@@ -616,12 +632,14 @@ class _SettingPerformanceTile extends StatelessWidget {
 class _ChangePerformanceTile extends StatelessWidget {
   final int rank;
   final ChangeRunPerformance stat;
+  final String label;
   final bool isEnglish;
   final DateTime now;
 
   const _ChangePerformanceTile({
     required this.rank,
     required this.stat,
+    required this.label,
     required this.isEnglish,
     required this.now,
   });
@@ -645,7 +663,7 @@ class _ChangePerformanceTile extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      stat.settingLabel,
+                      label,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleMedium?.copyWith(
@@ -880,19 +898,19 @@ String _formatRelativeTime(DateTime? date, DateTime now, bool isEnglish) {
         : '${difference.inMinutes}分前';
   }
   if (difference.inDays < 1) {
-    return isEnglish
-        ? '${difference.inHours} hrs ago'
-        : '${difference.inHours}時間前';
+    final hours = difference.inHours;
+    return isEnglish ? '$hours ${hours == 1 ? 'hr' : 'hrs'} ago' : '$hours時間前';
   }
   if (difference.inDays < 30) {
-    return isEnglish
-        ? '${difference.inDays} days ago'
-        : '${difference.inDays}日前';
+    final days = difference.inDays;
+    return isEnglish ? '$days ${days == 1 ? 'day' : 'days'} ago' : '$days日前';
   }
   final months = (difference.inDays / 30).floor();
   if (months < 12) {
-    return isEnglish ? '$months months ago' : '$monthsか月前';
+    return isEnglish
+        ? '$months ${months == 1 ? 'month' : 'months'} ago'
+        : '$monthsか月前';
   }
   final years = (months / 12).floor();
-  return isEnglish ? '$years years ago' : '$years年前';
+  return isEnglish ? '$years ${years == 1 ? 'year' : 'years'} ago' : '$years年前';
 }

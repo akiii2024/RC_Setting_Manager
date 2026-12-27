@@ -79,15 +79,8 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.35),
-        ),
-      ),
+    return Card(
+      margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: child,
@@ -98,10 +91,14 @@ class _SectionCard extends StatelessWidget {
 
 class _ChangeTile extends StatelessWidget {
   final RunSettingChange change;
+  final String label;
+  final bool isEnglish;
   final VoidCallback onRemove;
 
   const _ChangeTile({
     required this.change,
+    required this.label,
+    required this.isEnglish,
     required this.onRemove,
   });
 
@@ -118,13 +115,13 @@ class _ChangeTile extends StatelessWidget {
         ),
         child: ListTile(
           dense: true,
-          title: Text(change.settingLabel),
+          title: Text(label),
           subtitle: Text(
             '${change.beforeValue ?? '-'} -> ${change.afterValue ?? '-'}',
           ),
           trailing: IconButton(
             icon: const Icon(Icons.close),
-            tooltip: 'Remove',
+            tooltip: _t(isEnglish, 'Remove', '削除'),
             onPressed: onRemove,
           ),
         ),
@@ -255,6 +252,7 @@ class _RunChangeDialogState extends State<_RunChangeDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<SettingsProvider>();
     final setting = _selectedSetting;
     final beforeValue = setting == null ? null : widget.baseValues[setting.key];
 
@@ -267,6 +265,7 @@ class _RunChangeDialogState extends State<_RunChangeDialog> {
           children: [
             DropdownButtonFormField<String>(
               key: ValueKey('setting-${setting?.key ?? ''}'),
+              isExpanded: true,
               initialValue: setting?.key,
               decoration: InputDecoration(
                 labelText: _t(widget.isEnglish, 'Setting', '項目'),
@@ -275,7 +274,7 @@ class _RunChangeDialogState extends State<_RunChangeDialog> {
                   .map(
                     (item) => DropdownMenuItem<String>(
                       value: item.key,
-                      child: Text(item.label),
+                      child: Text(provider.settingLabel(item)),
                     ),
                   )
                   .toList(),

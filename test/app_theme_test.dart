@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'system_fonts_frame_cleanup.dart';
 import 'package:rc_setting_manager/app/app_theme.dart';
 
 void main() {
@@ -12,6 +13,7 @@ void main() {
     }.entries) {
       testWidgets('${entry.key} theme configures bundled fonts',
           (tester) async {
+        flushPendingSystemFontsFrame(tester);
         final textTheme = entry.value().textTheme;
 
         await tester.pumpWidget(

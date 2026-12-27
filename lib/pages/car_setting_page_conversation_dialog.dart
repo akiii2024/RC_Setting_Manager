@@ -44,6 +44,7 @@ class _ConversationDialogState extends State<_ConversationDialog> {
     try {
       _aiService = AIAdvisorService();
       final initialMessage = await _aiService!.startConversationSession(
+        isEnglish: widget.isEnglish,
         car: widget.car,
         settings: widget.settings,
         settingDefinition: widget.settingDefinition,
@@ -68,9 +69,11 @@ class _ConversationDialogState extends State<_ConversationDialog> {
       if (mounted) {
         setState(() {
           _messages.add(ChatMessage(
-            text: widget.isEnglish
-                ? 'Failed to start the conversation.'
-                : '会話の開始に失敗しました。',
+            text: e is AIAdvisorResponseException
+                ? e.message
+                : (widget.isEnglish
+                    ? 'Failed to start the conversation.'
+                    : '会話の開始に失敗しました。'),
             isUser: false,
             timestamp: DateTime.now(),
           ));
@@ -116,9 +119,11 @@ class _ConversationDialogState extends State<_ConversationDialog> {
       if (mounted) {
         setState(() {
           _messages.add(ChatMessage(
-            text: widget.isEnglish
-                ? 'Failed to send the message.'
-                : 'メッセージの送信に失敗しました。',
+            text: e is AIAdvisorResponseException
+                ? e.message
+                : (widget.isEnglish
+                    ? 'Failed to send the message.'
+                    : 'メッセージの送信に失敗しました。'),
             isUser: false,
             timestamp: DateTime.now(),
           ));
@@ -172,9 +177,11 @@ class _ConversationDialogState extends State<_ConversationDialog> {
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(widget.isEnglish
-                ? 'Failed to generate advice.'
-                : '最終アドバイスの生成に失敗しました。'),
+            content: Text(e is AIAdvisorResponseException
+                ? e.message
+                : (widget.isEnglish
+                    ? 'Failed to generate advice.'
+                    : '最終アドバイスの生成に失敗しました。')),
             duration: const Duration(seconds: 5),
           ),
         );
@@ -307,150 +314,154 @@ class _ConversationDialogState extends State<_ConversationDialog> {
   Widget build(BuildContext context) {
     return _buildResponsiveDialog(
       context: context,
-      child: Column(
-        children: [
-          // ヘッダー
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primaryContainer,
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(4),
-                topRight: Radius.circular(4),
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.chat,
-                  color: Theme.of(context).colorScheme.primary,
-                  size: 28,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    widget.isEnglish ? 'AI Conversation' : 'AI会話モード',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color:
-                              Theme.of(context).colorScheme.onPrimaryContainer,
-                          fontWeight: FontWeight.bold,
-                        ),
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ],
-            ),
-          ),
-
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: AiProviderIndicator(),
-          ),
-
-          // メッセージリスト
-          Expanded(
-            child: ListView.builder(
-              controller: _scrollController,
+      child: Theme(
+        data: AppTheme.withOutlinedInputs(Theme.of(context)),
+        child: Column(
+          children: [
+            // ヘッダー
+            Container(
               padding: const EdgeInsets.all(16),
-              itemCount: _messages.length,
-              itemBuilder: (context, index) {
-                final message = _messages[index];
-                return _ChatBubble(
-                  message: message,
-                  isEnglish: widget.isEnglish,
-                );
-              },
-            ),
-          ),
-
-          // ローディングインジケーター
-          if (_isLoading)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primaryContainer,
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(4),
+                  topRight: Radius.circular(4),
+                ),
+              ),
               child: Row(
                 children: [
-                  const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                  Icon(
+                    Icons.chat,
+                    color: Theme.of(context).colorScheme.primary,
+                    size: 28,
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    widget.isEnglish ? 'AI is thinking...' : 'AIが考え中...',
-                    style: TextStyle(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.6),
-                      fontSize: 12,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      widget.isEnglish ? 'AI Conversation' : 'AI会話モード',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onPrimaryContainer,
+                            fontWeight: FontWeight.bold,
+                          ),
                     ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
               ),
             ),
 
-          const Divider(height: 1),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: AiProviderIndicator(),
+            ),
 
-          // 入力エリア
-          Container(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                Row(
+            // メッセージリスト
+            Expanded(
+              child: ListView.builder(
+                controller: _scrollController,
+                padding: const EdgeInsets.all(16),
+                itemCount: _messages.length,
+                itemBuilder: (context, index) {
+                  final message = _messages[index];
+                  return _ChatBubble(
+                    message: message,
+                    isEnglish: widget.isEnglish,
+                  );
+                },
+              ),
+            ),
+
+            // ローディングインジケーター
+            if (_isLoading)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
                   children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _messageController,
-                        decoration: InputDecoration(
-                          hintText: widget.isEnglish
-                              ? 'Type your message... (e.g. "hard to turn")'
-                              : 'メッセージを入力... (例：「曲がりにくい」)',
-                          border: const OutlineInputBorder(),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                        ),
-                        maxLines: null,
-                        textInputAction: TextInputAction.send,
-                        onSubmitted: (_) => _sendMessage(),
-                        enabled: _isSessionStarted && !_isLoading,
-                      ),
+                    const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                     const SizedBox(width: 8),
-                    IconButton(
-                      icon: const Icon(Icons.send),
-                      onPressed: _isSessionStarted && !_isLoading
-                          ? _sendMessage
-                          : null,
-                      tooltip: widget.isEnglish ? 'Send' : '送信',
+                    Text(
+                      widget.isEnglish ? 'AI is thinking...' : 'AIが考え中...',
+                      style: TextStyle(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.6),
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed:
-                        _isSessionStarted && !_isLoading && _messages.length > 1
-                            ? _generateFinalAdvice
+              ),
+
+            const Divider(height: 1),
+
+            // 入力エリア
+            Container(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _messageController,
+                          decoration: InputDecoration(
+                            hintText: widget.isEnglish
+                                ? 'Type your message... (e.g. "hard to turn")'
+                                : 'メッセージを入力... (例：「曲がりにくい」)',
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                          ),
+                          maxLines: null,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) => _sendMessage(),
+                          enabled: _isSessionStarted && !_isLoading,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        icon: const Icon(Icons.send),
+                        onPressed: _isSessionStarted && !_isLoading
+                            ? _sendMessage
                             : null,
-                    icon: const Icon(Icons.check_circle),
-                    label: Text(widget.isEnglish
-                        ? 'Generate Final Advice'
-                        : '最終アドバイスを生成'),
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                        tooltip: widget.isEnglish ? 'Send' : '送信',
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: _isSessionStarted &&
+                              !_isLoading &&
+                              _messages.length > 1
+                          ? _generateFinalAdvice
+                          : null,
+                      icon: const Icon(Icons.check_circle),
+                      label: Text(widget.isEnglish
+                          ? 'Generate Final Advice'
+                          : '最終アドバイスを生成'),
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -499,7 +510,11 @@ class _ChatBubble extends StatelessWidget {
             CircleAvatar(
               backgroundColor: Theme.of(context).colorScheme.primary,
               radius: 16,
-              child: const Icon(Icons.smart_toy, size: 16, color: Colors.white),
+              child: Icon(
+                Icons.smart_toy,
+                size: 16,
+                color: Theme.of(context).colorScheme.onPrimary,
+              ),
             ),
             const SizedBox(width: 8),
           ],
@@ -548,7 +563,11 @@ class _ChatBubble extends StatelessWidget {
             CircleAvatar(
               backgroundColor: Theme.of(context).colorScheme.secondary,
               radius: 16,
-              child: const Icon(Icons.person, size: 16, color: Colors.white),
+              child: Icon(
+                Icons.person,
+                size: 16,
+                color: Theme.of(context).colorScheme.onSecondary,
+              ),
             ),
           ],
         ],

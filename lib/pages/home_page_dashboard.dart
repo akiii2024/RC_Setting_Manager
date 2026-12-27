@@ -25,7 +25,7 @@ class _DashboardHomeTab extends StatelessWidget {
                     title: _t(isEnglish, 'No machines yet', 'マシンがまだありません'),
                     message: _t(
                       isEnglish,
-                      'Add your first machine to start from a simpler home screen.',
+                      'Add your first machine to open it directly from this screen.',
                       '最初のマシンを追加すると、この画面からすぐ開けるようになります。',
                     ),
                     actionLabel: _t(isEnglish, 'Select a machine', 'マシンを選ぶ'),
@@ -70,7 +70,7 @@ class _DashboardHomeTab extends StatelessWidget {
                       title: _t(isEnglish, 'Recent machines', '最近触ったマシン'),
                       subtitle: _t(
                         isEnglish,
-                        'Open the machines you touched most recently.',
+                        'Quickly open the machines you worked on most recently.',
                         '最近触ったマシンからすぐ開けます。',
                       ),
                     ),
@@ -81,7 +81,7 @@ class _DashboardHomeTab extends StatelessWidget {
                             _t(isEnglish, 'No recent work yet', 'まだ保存履歴がありません'),
                         message: _t(
                           isEnglish,
-                          'Save a setting and your latest machines will appear here.',
+                          'Save a setting to see the machines you worked on most recently.',
                           '設定を保存すると、ここに最近触ったマシンが並びます。',
                         ),
                         actionLabel: _t(isEnglish, 'Create a setting', '設定を作る'),
@@ -100,7 +100,11 @@ class _DashboardHomeTab extends StatelessWidget {
                                 activity: entry.value,
                                 isEnglish: isEnglish,
                                 isPrimary: entry.key == 0,
-                                onTap: () =>
+                                onTap: () => _openSettingEditor(
+                                  context,
+                                  entry.value.latestSetting!,
+                                ),
+                                onCreateNew: () =>
                                     _openCarEditor(context, entry.value.car),
                               ),
                             ),
@@ -210,12 +214,14 @@ class _RecentMachineCard extends StatelessWidget {
   final bool isEnglish;
   final bool isPrimary;
   final VoidCallback onTap;
+  final VoidCallback onCreateNew;
 
   const _RecentMachineCard({
     required this.activity,
     required this.isEnglish,
     required this.isPrimary,
     required this.onTap,
+    required this.onCreateNew,
   });
 
   @override
@@ -223,6 +229,16 @@ class _RecentMachineCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final latestSetting = activity.latestSetting!;
+    final titleColor =
+        isPrimary ? colorScheme.onPrimaryContainer : colorScheme.onSurface;
+    final subtitleColor = isPrimary
+        ? colorScheme.onPrimaryContainer.withValues(alpha: 0.84)
+        : colorScheme.onSurfaceVariant;
+    final buttonForeground =
+        isPrimary ? colorScheme.onPrimaryContainer : colorScheme.primary;
+    final buttonBorderColor = isPrimary
+        ? colorScheme.onPrimaryContainer.withValues(alpha: 0.60)
+        : colorScheme.outline;
 
     return Material(
       color: Colors.transparent,
@@ -238,58 +254,115 @@ class _RecentMachineCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(isPrimary ? 28 : 24),
             border: Border.all(
               color: isPrimary
-                  ? colorScheme.primary.withValues(alpha: 0.18)
+                  ? colorScheme.primary.withValues(alpha: 0.22)
                   : colorScheme.outlineVariant.withValues(alpha: 0.38),
             ),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _HomeMachineLeading(
-                label: isPrimary ? _t(isEnglish, 'Latest', '最新') : null,
-                emphasize: isPrimary,
+              Row(
+                children: [
+                  _HomeMachineLeading(emphasize: isPrimary),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (isPrimary) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: ShapeDecoration(
+                              color: colorScheme.secondaryContainer,
+                              shape: const StadiumBorder(),
+                            ),
+                            child: Text(
+                              _t(isEnglish, 'Latest', '最新'),
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colorScheme.onSecondaryContainer,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                        Text(
+                          activity.car.name,
+                          style: (isPrimary
+                                  ? theme.textTheme.headlineSmall
+                                  : theme.textTheme.titleLarge)
+                              ?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: titleColor,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          activity.car.manufacturer.name,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: subtitleColor,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          _latestSettingLabel(latestSetting, isEnglish),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: titleColor,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _lastSavedLabel(latestSetting, isEnglish),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: subtitleColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: subtitleColor,
+                  ),
+                ],
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      activity.car.name,
-                      style: (isPrimary
-                              ? theme.textTheme.headlineSmall
-                              : theme.textTheme.titleLarge)
-                          ?.copyWith(fontWeight: FontWeight.w700),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    _t(
+                      isEnglish,
+                      'Tap card to open latest',
+                      'カードをタップで最新設定を開く',
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      activity.car.manufacturer.name,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: subtitleColor,
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: onCreateNew,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: buttonForeground,
+                      side: BorderSide(color: buttonBorderColor),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      _latestSettingLabel(latestSetting, isEnglish),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _lastSavedLabel(latestSetting, isEnglish),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: colorScheme.onSurfaceVariant,
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: Text(_t(isEnglish, 'New setting', '新規作成')),
+                  ),
+                ],
               ),
             ],
           ),
@@ -300,18 +373,15 @@ class _RecentMachineCard extends StatelessWidget {
 }
 
 class _HomeMachineLeading extends StatelessWidget {
-  final String? label;
   final bool emphasize;
 
   const _HomeMachineLeading({
-    this.label,
     this.emphasize = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Container(
       width: emphasize ? 56 : 48,
@@ -323,20 +393,11 @@ class _HomeMachineLeading extends StatelessWidget {
             : colorScheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(emphasize ? 20 : 16),
       ),
-      child: label == null
-          ? Icon(
-              Icons.directions_car_filled_rounded,
-              color: emphasize
-                  ? colorScheme.onSecondaryContainer
-                  : colorScheme.primary,
-            )
-          : Text(
-              label!,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: colorScheme.onSecondaryContainer,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+      child: Icon(
+        Icons.directions_car_filled_rounded,
+        color:
+            emphasize ? colorScheme.onSecondaryContainer : colorScheme.primary,
+      ),
     );
   }
 }

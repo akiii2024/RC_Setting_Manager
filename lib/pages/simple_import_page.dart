@@ -83,7 +83,6 @@ class _SimpleImportPageState extends State<SimpleImportPage> {
                   ? 'Failed to read the selected file.'
                   : '選択したファイルの読み込みに失敗しました。',
             ),
-            backgroundColor: Colors.red,
           ),
         );
         setState(() {
@@ -135,7 +134,6 @@ class _SimpleImportPageState extends State<SimpleImportPage> {
                 ? 'Please select at least one data type to import.'
                 : '少なくとも1つのデータタイプを選択してください。',
           ),
-          backgroundColor: Colors.orange,
         ),
       );
       return;
@@ -185,7 +183,6 @@ class _SimpleImportPageState extends State<SimpleImportPage> {
                   ? 'Selected data imported successfully!'
                   : '選択されたデータのインポートが完了しました！',
             ),
-            backgroundColor: Colors.green,
           ),
         );
         Navigator.of(context).pop();
@@ -201,7 +198,6 @@ class _SimpleImportPageState extends State<SimpleImportPage> {
                   ? 'Import failed. No additional changes were applied.'
                   : 'インポートに失敗しました。追加の変更は適用されていません。',
             ),
-            backgroundColor: Colors.red,
           ),
         );
       }
@@ -255,27 +251,39 @@ class _SimpleImportPageState extends State<SimpleImportPage> {
                     Text('• ${isEnglish ? "Language Settings" : "言語設定"}'),
                   const SizedBox(height: 16),
                   Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.orange.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
+                      color: Theme.of(context).colorScheme.errorContainer,
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                          color: Colors.orange.withValues(alpha: 0.3)),
+                        color: Theme.of(context)
+                            .colorScheme
+                            .error
+                            .withValues(alpha: 0.35),
+                      ),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.warning,
-                            color: Colors.orange, size: 20),
+                        Icon(
+                          Icons.warning,
+                          color: Theme.of(context).colorScheme.onErrorContainer,
+                          size: 20,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             isEnglish
                                 ? 'This action cannot be undone!'
                                 : 'この操作は元に戻せません！',
-                            style: const TextStyle(
-                              color: Colors.orange,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onErrorContainer,
+                                  fontWeight: FontWeight.w700,
+                                ),
                           ),
                         ),
                       ],
@@ -288,10 +296,11 @@ class _SimpleImportPageState extends State<SimpleImportPage> {
                   onPressed: () => Navigator.of(context).pop(false),
                   child: Text(isEnglish ? 'Cancel' : 'キャンセル'),
                 ),
-                ElevatedButton(
+                FilledButton(
                   onPressed: () => Navigator.of(context).pop(true),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.orange,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                    foregroundColor: Theme.of(context).colorScheme.onError,
                   ),
                   child: Text(isEnglish ? 'Import' : 'インポート'),
                 ),
@@ -322,10 +331,11 @@ class _SimpleImportPageState extends State<SimpleImportPage> {
                   onPressed: () => Navigator.of(context).pop(false),
                   child: Text(isEnglish ? 'Cancel' : 'キャンセル'),
                 ),
-                ElevatedButton(
+                FilledButton(
                   onPressed: () => Navigator.of(context).pop(true),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.red,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                    foregroundColor: Theme.of(context).colorScheme.onError,
                   ),
                   child: Text(isEnglish ? 'Delete' : '削除'),
                 ),
@@ -351,7 +361,6 @@ class _SimpleImportPageState extends State<SimpleImportPage> {
               content: Text(
                 isEnglish ? 'File deleted successfully' : 'ファイルを削除しました',
               ),
-              backgroundColor: Colors.green,
             ),
           );
         }
@@ -363,7 +372,6 @@ class _SimpleImportPageState extends State<SimpleImportPage> {
               content: Text(
                 isEnglish ? 'Failed to delete the file.' : 'ファイルの削除に失敗しました。',
               ),
-              backgroundColor: Colors.red,
             ),
           );
         }
@@ -379,35 +387,33 @@ class _SimpleImportPageState extends State<SimpleImportPage> {
     // Web環境の場合は機能制限を表示
     if (kIsWeb) {
       return Scaffold(
-        appBar: AppBar(
-          title: Text(isEnglish ? 'Import Data' : 'データのインポート'),
-        ),
-        body: const Center(
+        appBar: AppBar(title: Text(isEnglish ? 'Import Data' : 'データのインポート')),
+        body: Center(
           child: Padding(
-            padding: EdgeInsets.all(32.0),
+            padding: const EdgeInsets.all(32.0),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  Icons.web,
-                  size: 64,
-                  color: Colors.grey,
-                ),
-                SizedBox(height: 16),
+                const Icon(Icons.web, size: 64),
+                const SizedBox(height: 16),
                 Text(
-                  'ファイルインポート機能はWeb版では利用できません',
-                  style: TextStyle(
+                  isEnglish
+                      ? 'File import is unavailable on the web.'
+                      : 'ファイルインポート機能はWeb版では利用できません',
+                  style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
                   textAlign: TextAlign.center,
                 ),
-                SizedBox(height: 8),
+                const SizedBox(height: 8),
                 Text(
-                  'この機能を使用するには、AndroidまたはiOSアプリをご利用ください。',
-                  style: TextStyle(
-                    color: Colors.grey,
-                  ),
+                  isEnglish
+                      ? 'Use the Android or iOS app to import files.'
+                      : 'この機能を使用するには、AndroidまたはiOSアプリをご利用ください。',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -430,276 +436,323 @@ class _SimpleImportPageState extends State<SimpleImportPage> {
             ),
           ],
         ),
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (_xmlFiles.isEmpty && !_isLoading) ...[
-                SizedBox(
-                  height: 300,
-                  child: Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.folder_open,
-                            size: 64, color: Colors.grey),
-                        const SizedBox(height: 16),
-                        Text(
-                          isEnglish ? 'No XML files found' : 'XMLファイルが見つかりません',
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          isEnglish
-                              ? 'Export some data first to create XML files.'
-                              : 'まずデータをエクスポートしてXMLファイルを作成してください。',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ] else if (_selectedFile == null) ...[
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          isEnglish ? 'Select XML File' : 'XMLファイルを選択',
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          isEnglish
-                              ? 'Choose an XML file to preview and import.'
-                              : 'プレビューとインポートするXMLファイルを選択してください。',
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _isLoading
-                    ? const SizedBox(
-                        height: 100,
-                        child: Center(child: CircularProgressIndicator()),
-                      )
-                    : Column(
-                        children: _xmlFiles.map((file) {
-                          final fileName = file.path.split('/').last;
-                          final stat = file.statSync();
-
-                          return Card(
-                            child: ListTile(
-                              leading: const Icon(Icons.description,
-                                  color: Colors.blue),
-                              title: Text(fileName),
-                              subtitle: Text(
-                                '${isEnglish ? "Modified" : "更新日"}: ${stat.modified.toString().split('.')[0]}',
+        body: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_xmlFiles.isEmpty && !_isLoading) ...[
+                      SizedBox(
+                        height: 300,
+                        child: Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.folder_open,
+                                size: 64,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    icon: const Icon(Icons.delete,
-                                        color: Colors.red),
-                                    onPressed: () => _deleteFile(file),
-                                  ),
-                                  const Icon(Icons.arrow_forward_ios),
-                                ],
-                              ),
-                              onTap: () => _selectFile(file),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-              ] else ...[
-                // ファイルが選択されている場合のプレビューとインポート画面
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.preview, color: Colors.green),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                _selectedFile!.path.split('/').last,
+                              const SizedBox(height: 16),
+                              Text(
+                                isEnglish
+                                    ? 'No XML files found'
+                                    : 'XMLファイルが見つかりません',
                                 style: Theme.of(context).textTheme.titleLarge,
                               ),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.close),
-                              onPressed: () {
-                                setState(() {
-                                  _selectedFile = null;
-                                  _previewData = null;
-                                });
-                              },
-                            ),
-                          ],
+                              const SizedBox(height: 8),
+                              Text(
+                                isEnglish
+                                    ? 'Export some data first to create XML files.'
+                                    : 'まずデータをエクスポートしてXMLファイルを作成してください。',
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
+                            ],
+                          ),
                         ),
-                        if (_previewData != null) ...[
-                          const SizedBox(height: 8),
-                          if (_previewData!.metadata.exportDate != null)
-                            Text(
-                                '${isEnglish ? "Export Date" : "エクスポート日"}: ${_previewData!.metadata.exportDate}'),
-                          if (_previewData!.metadata.version != null)
-                            Text(
-                                '${isEnglish ? "Version" : "バージョン"}: ${_previewData!.metadata.version}'),
-                          const SizedBox(height: 8),
-                          Text(
-                            isEnglish ? 'Available Data:' : '利用可能なデータ:',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          Text(
-                              '• ${isEnglish ? "Cars" : "車種"}: ${_previewData!.cars.length} ${isEnglish ? "items" : "件"}'),
-                          Text(
-                              '• ${isEnglish ? "Saved Settings" : "保存された設定"}: ${_previewData!.savedSettings.length} ${isEnglish ? "items" : "件"}'),
-                          Text(
-                              '• ${isEnglish ? "Run Logs" : "走行ログ"}: ${_previewData!.runLogs.length} ${isEnglish ? "items" : "件"}'),
-                          Text(
-                              '• ${isEnglish ? "Visibility Settings" : "表示設定"}: ${_previewData!.visibilitySettings.length} ${isEnglish ? "cars" : "台分"}'),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                if (_previewData != null) ...[
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            isEnglish
-                                ? 'Select Data to Import'
-                                : 'インポートするデータを選択',
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          const SizedBox(height: 16),
-                          CheckboxListTile(
-                            title: Text(isEnglish ? 'Cars' : '車種'),
-                            subtitle: Text(
-                                '${_previewData!.cars.length} ${isEnglish ? "items available" : "件利用可能"}'),
-                            value: _includeCars,
-                            onChanged: _previewData!.cars.isNotEmpty
-                                ? (value) {
-                                    setState(() {
-                                      _includeCars = value ?? false;
-                                    });
-                                  }
-                                : null,
-                          ),
-                          CheckboxListTile(
-                            title:
-                                Text(isEnglish ? 'Saved Settings' : '保存された設定'),
-                            subtitle: Text(
-                                '${_previewData!.savedSettings.length} ${isEnglish ? "items available" : "件利用可能"}'),
-                            value: _includeSavedSettings,
-                            onChanged: _previewData!.savedSettings.isNotEmpty
-                                ? (value) {
-                                    setState(() {
-                                      _includeSavedSettings = value ?? false;
-                                    });
-                                  }
-                                : null,
-                          ),
-                          CheckboxListTile(
-                            title: Text(isEnglish ? 'Run Logs' : '走行ログ'),
-                            subtitle: Text(
-                                '${_previewData!.runLogs.length} ${isEnglish ? "items available" : "件利用可能"}'),
-                            value: _includeRunLogs,
-                            onChanged: _previewData!.runLogs.isNotEmpty
-                                ? (value) {
-                                    setState(() {
-                                      _includeRunLogs = value ?? false;
-                                    });
-                                  }
-                                : null,
-                          ),
-                          CheckboxListTile(
-                            title: const Text('Owned Parts'),
-                            subtitle: Text(
-                                '${_previewData!.ownedParts.length} parts available'),
-                            value: _includeOwnedParts,
-                            onChanged: _previewData!.ownedParts.isNotEmpty
-                                ? (value) {
-                                    setState(() {
-                                      _includeOwnedParts = value ?? false;
-                                    });
-                                  }
-                                : null,
-                          ),
-                          CheckboxListTile(
-                            title: Text(
-                                isEnglish ? 'Visibility Settings' : '表示設定'),
-                            subtitle: Text(
-                                '${_previewData!.visibilitySettings.length} ${isEnglish ? "cars available" : "台分利用可能"}'),
-                            value: _includeVisibilitySettings,
-                            onChanged:
-                                _previewData!.visibilitySettings.isNotEmpty
-                                    ? (value) {
-                                        setState(() {
-                                          _includeVisibilitySettings =
-                                              value ?? false;
-                                        });
-                                      }
-                                    : null,
-                          ),
-                          CheckboxListTile(
-                            title:
-                                Text(isEnglish ? 'Language Settings' : '言語設定'),
-                            subtitle: Text(
-                              _previewData!.metadata.language != null
-                                  ? '${isEnglish ? "Language" : "言語"}: ${_previewData!.metadata.language == "en" ? "English" : "日本語"}'
-                                  : (isEnglish
-                                      ? 'No language data'
-                                      : '言語データなし'),
-                            ),
-                            value: _includeLanguageSettings,
-                            onChanged: _previewData!.metadata.language != null
-                                ? (value) {
-                                    setState(() {
-                                      _includeLanguageSettings = value ?? false;
-                                    });
-                                  }
-                                : null,
-                          ),
-                        ],
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  ElevatedButton.icon(
-                    onPressed: _isLoading ? null : _importSelectedData,
-                    icon: _isLoading
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.upload),
-                    label: Text(
-                        isEnglish ? 'Import Selected Data' : '選択されたデータをインポート'),
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      backgroundColor: Colors.green,
-                    ),
-                  ),
-                ],
-              ],
-            ],
+                    ] else if (_selectedFile == null) ...[
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16.0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                isEnglish ? 'Select XML File' : 'XMLファイルを選択',
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                isEnglish
+                                    ? 'Choose an XML file to preview and import.'
+                                    : 'プレビューとインポートするXMLファイルを選択してください。',
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _isLoading
+                          ? const SizedBox(
+                              height: 100,
+                              child: Center(child: CircularProgressIndicator()),
+                            )
+                          : Column(
+                              children: _xmlFiles.map((file) {
+                                final fileName = file.path.split('/').last;
+                                final stat = file.statSync();
+
+                                return Card(
+                                  child: ListTile(
+                                    leading: Icon(
+                                      Icons.description,
+                                      color:
+                                          Theme.of(context).colorScheme.primary,
+                                    ),
+                                    title: Text(fileName),
+                                    subtitle: Text(
+                                      '${isEnglish ? "Modified" : "更新日"}: ${stat.modified.toString().split('.')[0]}',
+                                    ),
+                                    trailing: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        IconButton(
+                                          tooltip: isEnglish
+                                              ? 'Delete file'
+                                              : 'ファイルを削除',
+                                          icon: Icon(
+                                            Icons.delete,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .error,
+                                          ),
+                                          onPressed: () => _deleteFile(file),
+                                        ),
+                                        Icon(
+                                          Icons.chevron_right_rounded,
+                                          size: 22,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                        ),
+                                      ],
+                                    ),
+                                    onTap: () => _selectFile(file),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                    ] else ...[
+                      // ファイルが選択されている場合のプレビューとインポート画面
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16.0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.preview,
+                                    color:
+                                        Theme.of(context).colorScheme.primary,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      _selectedFile!.path.split('/').last,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(Icons.close),
+                                    onPressed: () {
+                                      setState(() {
+                                        _selectedFile = null;
+                                        _previewData = null;
+                                      });
+                                    },
+                                  ),
+                                ],
+                              ),
+                              if (_previewData != null) ...[
+                                const SizedBox(height: 8),
+                                if (_previewData!.metadata.exportDate != null)
+                                  Text(
+                                      '${isEnglish ? "Export Date" : "エクスポート日"}: ${_previewData!.metadata.exportDate}'),
+                                if (_previewData!.metadata.version != null)
+                                  Text(
+                                      '${isEnglish ? "Version" : "バージョン"}: ${_previewData!.metadata.version}'),
+                                const SizedBox(height: 8),
+                                Text(
+                                  isEnglish ? 'Available Data:' : '利用可能なデータ:',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold),
+                                ),
+                                Text(
+                                    '• ${isEnglish ? "Cars" : "車種"}: ${_previewData!.cars.length} ${isEnglish ? "items" : "件"}'),
+                                Text(
+                                    '• ${isEnglish ? "Saved Settings" : "保存された設定"}: ${_previewData!.savedSettings.length} ${isEnglish ? "items" : "件"}'),
+                                Text(
+                                    '• ${isEnglish ? "Run Logs" : "走行ログ"}: ${_previewData!.runLogs.length} ${isEnglish ? "items" : "件"}'),
+                                Text(
+                                    '• ${isEnglish ? "Visibility Settings" : "表示設定"}: ${_previewData!.visibilitySettings.length} ${isEnglish ? "cars" : "台分"}'),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      if (_previewData != null) ...[
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16.0),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isEnglish
+                                      ? 'Select Data to Import'
+                                      : 'インポートするデータを選択',
+                                  style: Theme.of(context).textTheme.titleLarge,
+                                ),
+                                const SizedBox(height: 16),
+                                CheckboxListTile(
+                                  title: Text(isEnglish ? 'Cars' : '車種'),
+                                  subtitle: Text(
+                                      '${_previewData!.cars.length} ${isEnglish ? "items available" : "件利用可能"}'),
+                                  value: _includeCars,
+                                  onChanged: _previewData!.cars.isNotEmpty
+                                      ? (value) {
+                                          setState(() {
+                                            _includeCars = value ?? false;
+                                          });
+                                        }
+                                      : null,
+                                ),
+                                CheckboxListTile(
+                                  title: Text(
+                                      isEnglish ? 'Saved Settings' : '保存された設定'),
+                                  subtitle: Text(
+                                      '${_previewData!.savedSettings.length} ${isEnglish ? "items available" : "件利用可能"}'),
+                                  value: _includeSavedSettings,
+                                  onChanged:
+                                      _previewData!.savedSettings.isNotEmpty
+                                          ? (value) {
+                                              setState(() {
+                                                _includeSavedSettings =
+                                                    value ?? false;
+                                              });
+                                            }
+                                          : null,
+                                ),
+                                CheckboxListTile(
+                                  title: Text(isEnglish ? 'Run Logs' : '走行ログ'),
+                                  subtitle: Text(
+                                      '${_previewData!.runLogs.length} ${isEnglish ? "items available" : "件利用可能"}'),
+                                  value: _includeRunLogs,
+                                  onChanged: _previewData!.runLogs.isNotEmpty
+                                      ? (value) {
+                                          setState(() {
+                                            _includeRunLogs = value ?? false;
+                                          });
+                                        }
+                                      : null,
+                                ),
+                                CheckboxListTile(
+                                  title: const Text('Owned Parts'),
+                                  subtitle: Text(
+                                      '${_previewData!.ownedParts.length} parts available'),
+                                  value: _includeOwnedParts,
+                                  onChanged: _previewData!.ownedParts.isNotEmpty
+                                      ? (value) {
+                                          setState(() {
+                                            _includeOwnedParts = value ?? false;
+                                          });
+                                        }
+                                      : null,
+                                ),
+                                CheckboxListTile(
+                                  title: Text(isEnglish
+                                      ? 'Visibility Settings'
+                                      : '表示設定'),
+                                  subtitle: Text(
+                                      '${_previewData!.visibilitySettings.length} ${isEnglish ? "cars available" : "台分利用可能"}'),
+                                  value: _includeVisibilitySettings,
+                                  onChanged: _previewData!
+                                          .visibilitySettings.isNotEmpty
+                                      ? (value) {
+                                          setState(() {
+                                            _includeVisibilitySettings =
+                                                value ?? false;
+                                          });
+                                        }
+                                      : null,
+                                ),
+                                CheckboxListTile(
+                                  title: Text(
+                                      isEnglish ? 'Language Settings' : '言語設定'),
+                                  subtitle: Text(
+                                    _previewData!.metadata.language != null
+                                        ? '${isEnglish ? "Language" : "言語"}: ${_previewData!.metadata.language == "en" ? "English" : (isEnglish ? "Japanese" : "日本語")}'
+                                        : (isEnglish
+                                            ? 'No language data'
+                                            : '言語データなし'),
+                                  ),
+                                  value: _includeLanguageSettings,
+                                  onChanged:
+                                      _previewData!.metadata.language != null
+                                          ? (value) {
+                                              setState(() {
+                                                _includeLanguageSettings =
+                                                    value ?? false;
+                                              });
+                                            }
+                                          : null,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        FilledButton.icon(
+                          onPressed: _isLoading ? null : _importSelectedData,
+                          icon: _isLoading
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.upload),
+                          label: Text(isEnglish
+                              ? 'Import Selected Data'
+                              : '選択されたデータをインポート'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor:
+                                Theme.of(context).colorScheme.error,
+                            foregroundColor:
+                                Theme.of(context).colorScheme.onError,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),

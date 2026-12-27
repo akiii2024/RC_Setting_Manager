@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../data/car_settings_definitions.dart';
 import '../data/run_feel_tags.dart';
 import '../models/run_log.dart';
 import '../models/run_log_statistics.dart';
@@ -57,78 +58,93 @@ class StatisticsPage extends StatelessWidget {
           ),
           body: !hasSettingStatistics && !hasRunStatistics
               ? _buildEmptyState(context, isEnglish)
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                  children: [
-                    if (hasRunStatistics) ...[
-                      _buildRunPerformanceHero(
-                        context,
-                        runStatistics,
-                        isEnglish,
-                        now,
+              : SafeArea(
+                  top: false,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 720),
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                        children: [
+                          if (hasRunStatistics) ...[
+                            _buildRunPerformanceHero(
+                              context,
+                              runStatistics,
+                              isEnglish,
+                              now,
+                            ),
+                            const SizedBox(height: 20),
+                            _SectionTitle(
+                              title: _text(
+                                isEnglish,
+                                'Run Performance',
+                                '走行パフォーマンス',
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            _buildRunOverview(
+                                context, runStatistics, isEnglish),
+                            const SizedBox(height: 20),
+                            _buildFastestRuns(
+                                context, runStatistics, isEnglish),
+                            const SizedBox(height: 20),
+                            _buildSettingPerformance(
+                              context,
+                              runStatistics,
+                              isEnglish,
+                              now,
+                            ),
+                            const SizedBox(height: 20),
+                            _buildChangePerformance(
+                              context,
+                              runStatistics,
+                              isEnglish,
+                              now,
+                            ),
+                            const SizedBox(height: 20),
+                            _buildFeelTagPerformance(
+                              context,
+                              runStatistics,
+                              isEnglish,
+                            ),
+                          ],
+                          if (hasSettingStatistics) ...[
+                            if (hasRunStatistics) const SizedBox(height: 28),
+                            _buildHero(context, statistics, isEnglish, now),
+                            const SizedBox(height: 20),
+                            _SectionTitle(
+                                title: _text(isEnglish, 'Overview', '概要')),
+                            const SizedBox(height: 12),
+                            _buildOverview(context, statistics, isEnglish),
+                            const SizedBox(height: 20),
+                            _SectionTitle(
+                              title: _text(
+                                  isEnglish, 'Monthly Activity', '月別アクティビティ'),
+                            ),
+                            const SizedBox(height: 12),
+                            _buildMonthlyActivity(
+                                context, statistics, isEnglish, now),
+                            const SizedBox(height: 20),
+                            _SectionTitle(
+                              title: _text(
+                                  isEnglish, 'Usage Breakdown', '使用状況の内訳'),
+                            ),
+                            const SizedBox(height: 12),
+                            _buildUsageBreakdown(
+                                context, statistics, isEnglish, now),
+                            const SizedBox(height: 20),
+                            _SectionTitle(
+                              title: _text(
+                                  isEnglish, 'Recent Activity', '最近の保存履歴'),
+                            ),
+                            const SizedBox(height: 12),
+                            _buildRecentActivity(
+                                context, statistics, isEnglish),
+                          ],
+                        ],
                       ),
-                      const SizedBox(height: 20),
-                      _SectionTitle(
-                        title: _text(
-                          isEnglish,
-                          'Run Performance',
-                          '走行パフォーマンス',
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      _buildRunOverview(context, runStatistics, isEnglish),
-                      const SizedBox(height: 20),
-                      _buildFastestRuns(context, runStatistics, isEnglish),
-                      const SizedBox(height: 20),
-                      _buildSettingPerformance(
-                        context,
-                        runStatistics,
-                        isEnglish,
-                        now,
-                      ),
-                      const SizedBox(height: 20),
-                      _buildChangePerformance(
-                        context,
-                        runStatistics,
-                        isEnglish,
-                        now,
-                      ),
-                      const SizedBox(height: 20),
-                      _buildFeelTagPerformance(
-                        context,
-                        runStatistics,
-                        isEnglish,
-                      ),
-                    ],
-                    if (hasSettingStatistics) ...[
-                      if (hasRunStatistics) const SizedBox(height: 28),
-                      _buildHero(context, statistics, isEnglish, now),
-                      const SizedBox(height: 20),
-                      _SectionTitle(title: _text(isEnglish, 'Overview', '概要')),
-                      const SizedBox(height: 12),
-                      _buildOverview(context, statistics, isEnglish),
-                      const SizedBox(height: 20),
-                      _SectionTitle(
-                        title:
-                            _text(isEnglish, 'Monthly Activity', '月別アクティビティ'),
-                      ),
-                      const SizedBox(height: 12),
-                      _buildMonthlyActivity(
-                          context, statistics, isEnglish, now),
-                      const SizedBox(height: 20),
-                      _SectionTitle(
-                        title: _text(isEnglish, 'Usage Breakdown', '使用状況の内訳'),
-                      ),
-                      const SizedBox(height: 12),
-                      _buildUsageBreakdown(context, statistics, isEnglish, now),
-                      const SizedBox(height: 20),
-                      _SectionTitle(
-                        title: _text(isEnglish, 'Recent Activity', '最近の保存履歴'),
-                      ),
-                      const SizedBox(height: 12),
-                      _buildRecentActivity(context, statistics, isEnglish),
-                    ],
-                  ],
+                    ),
+                  ),
                 ),
         );
       },
@@ -142,6 +158,14 @@ class StatisticsPage extends StatelessWidget {
     DateTime now,
   ) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final gradientStart =
+        isDark ? colorScheme.tertiaryContainer : colorScheme.tertiary;
+    final gradientEnd =
+        isDark ? colorScheme.primaryContainer : colorScheme.primary;
+    final foreground =
+        isDark ? colorScheme.onPrimaryContainer : colorScheme.onPrimary;
     final bestRun = statistics.bestRun;
 
     return Container(
@@ -150,19 +174,12 @@ class StatisticsPage extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         gradient: LinearGradient(
           colors: [
-            theme.colorScheme.tertiary,
-            theme.colorScheme.primary,
+            gradientStart,
+            gradientEnd,
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: theme.colorScheme.tertiary.withValues(alpha: 0.22),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -170,11 +187,11 @@ class StatisticsPage extends StatelessWidget {
           Text(
             _text(
               isEnglish,
-              'Find setups that produce lap time',
+              'Find your fastest setups',
               'タイムが出るセットを探す',
             ),
             style: theme.textTheme.headlineSmall?.copyWith(
-              color: Colors.white,
+              color: foreground,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -182,11 +199,11 @@ class StatisticsPage extends StatelessWidget {
           Text(
             _text(
               isEnglish,
-              'Run logs are ranked by best lap, setup, feel, and changed setting items.',
+              'Compare run logs by best lap, setup, feel tag, and setting change.',
               '走行ログをベストラップ、セット、フィーリング、変更項目ごとに集計します。',
             ),
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: Colors.white.withValues(alpha: 0.88),
+              color: foreground.withValues(alpha: 0.9),
             ),
           ),
           const SizedBox(height: 20),
@@ -197,14 +214,17 @@ class StatisticsPage extends StatelessWidget {
               _InfoChip(
                 label: _text(isEnglish, 'Runs', '走行ログ'),
                 value: '${statistics.totalRuns}',
+                foregroundColor: foreground,
               ),
               _InfoChip(
                 label: _text(isEnglish, 'Timed', 'タイム有り'),
                 value: '${statistics.timedRuns}',
+                foregroundColor: foreground,
               ),
               _InfoChip(
                 label: _text(isEnglish, 'Last 30 days', '直近30日'),
                 value: '${statistics.runsLast30Days}',
+                foregroundColor: foreground,
               ),
             ],
           ),
@@ -220,6 +240,7 @@ class StatisticsPage extends StatelessWidget {
                   subtitle: bestRun == null
                       ? null
                       : '${bestRun.car.name} / ${_formatDate(bestRun.runAt, isEnglish)}',
+                  foregroundColor: foreground,
                 ),
               ),
               const SizedBox(width: 12),
@@ -236,6 +257,7 @@ class StatisticsPage extends StatelessWidget {
                           'Latest ${_formatRelativeTime(statistics.latestRunAt, now, isEnglish)}',
                           '最新 ${_formatRelativeTime(statistics.latestRunAt, now, isEnglish)}',
                         ),
+                  foregroundColor: foreground,
                 ),
               ),
             ],
@@ -410,6 +432,24 @@ class StatisticsPage extends StatelessWidget {
     bool isEnglish,
     DateTime now,
   ) {
+    final provider = context.read<SettingsProvider>();
+    final labelsByKey = <String, Set<String?>>{};
+    for (final run in provider.runLogs.where((run) => run.bestLapMillis > 0)) {
+      final items = carSettingsDefinitions[run.car.id]?.availableSettings;
+      for (final change in run.changes) {
+        final item =
+            items?.where((item) => item.key == change.settingKey).firstOrNull;
+        labelsByKey.putIfAbsent(change.settingKey, () => {}).add(
+              item == null ? null : provider.settingLabel(item),
+            );
+      }
+    }
+
+    final resolvedLabels = {
+      for (final entry in labelsByKey.entries)
+        if (entry.value.length == 1) entry.key: entry.value.single,
+    };
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -451,6 +491,9 @@ class StatisticsPage extends StatelessWidget {
                 _ChangePerformanceTile(
                   rank: index + 1,
                   stat: statistics.changePerformance[index],
+                  label: resolvedLabels[
+                          statistics.changePerformance[index].settingKey] ??
+                      statistics.changePerformance[index].settingLabel,
                   isEnglish: isEnglish,
                   now: now,
                 ),
@@ -524,6 +567,14 @@ class StatisticsPage extends StatelessWidget {
     DateTime now,
   ) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final gradientStart =
+        isDark ? colorScheme.primaryContainer : colorScheme.primary;
+    final gradientEnd =
+        isDark ? colorScheme.secondaryContainer : colorScheme.secondary;
+    final foreground =
+        isDark ? colorScheme.onPrimaryContainer : colorScheme.onPrimary;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -531,19 +582,12 @@ class StatisticsPage extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         gradient: LinearGradient(
           colors: [
-            theme.colorScheme.primary,
-            theme.colorScheme.secondary,
+            gradientStart,
+            gradientEnd,
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: theme.colorScheme.primary.withValues(alpha: 0.25),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -555,7 +599,7 @@ class StatisticsPage extends StatelessWidget {
               '保存してきたセッティングをひと目で確認',
             ),
             style: theme.textTheme.headlineSmall?.copyWith(
-              color: Colors.white,
+              color: foreground,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -563,11 +607,11 @@ class StatisticsPage extends StatelessWidget {
           Text(
             _text(
               isEnglish,
-              'Track save volume, recent momentum, and the chassis you tune most.',
+              'See how many setups you have saved, how often you save them, and which chassis you use most.',
               '保存件数、直近の更新頻度、よく使うシャーシをまとめて表示します。',
             ),
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: Colors.white.withValues(alpha: 0.88),
+              color: foreground.withValues(alpha: 0.9),
             ),
           ),
           const SizedBox(height: 20),
@@ -578,15 +622,18 @@ class StatisticsPage extends StatelessWidget {
               _InfoChip(
                 label: _text(isEnglish, 'Total', '総保存数'),
                 value: '${statistics.totalSettings}',
+                foregroundColor: foreground,
               ),
               _InfoChip(
                 label: _text(isEnglish, 'Last 30 days', '直近30日'),
                 value: '${statistics.settingsLast30Days}',
+                foregroundColor: foreground,
               ),
               _InfoChip(
                 label: _text(isEnglish, 'Cars in use', '利用中の車種'),
                 value:
                     '${statistics.activeCars}/${statistics.totalRegisteredCars}',
+                foregroundColor: foreground,
               ),
             ],
           ),
@@ -605,6 +652,7 @@ class StatisticsPage extends StatelessWidget {
                           '${statistics.topCar!.count} saves',
                           '${statistics.topCar!.count}件保存',
                         ),
+                  foregroundColor: foreground,
                 ),
               ),
               const SizedBox(width: 12),
@@ -620,6 +668,7 @@ class StatisticsPage extends StatelessWidget {
                           'Latest ${_formatDateTime(statistics.latestActivity!, isEnglish)}',
                           '最新 ${_formatDateTime(statistics.latestActivity!, isEnglish)}',
                         ),
+                  foregroundColor: foreground,
                 ),
               ),
             ],
@@ -632,7 +681,7 @@ class StatisticsPage extends StatelessWidget {
               '${_formatRelativeTime(statistics.latestActivity, now, isEnglish)}に更新',
             ),
             style: theme.textTheme.bodySmall?.copyWith(
-              color: Colors.white.withValues(alpha: 0.82),
+              color: foreground.withValues(alpha: 0.88),
             ),
           ),
         ],

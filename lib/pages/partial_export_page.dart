@@ -37,7 +37,6 @@ class _PartialExportPageState extends State<PartialExportPage> {
                 ? 'Please select at least one data type to export.'
                 : '少なくとも1つのデータタイプを選択してください。',
           ),
-          backgroundColor: Colors.orange,
         ),
       );
       return;
@@ -82,7 +81,6 @@ class _PartialExportPageState extends State<PartialExportPage> {
                   ? 'Selected data exported successfully!'
                   : '選択されたデータのエクスポートが完了しました！',
             ),
-            backgroundColor: Colors.green,
           ),
         );
         Navigator.of(context).pop();
@@ -97,7 +95,6 @@ class _PartialExportPageState extends State<PartialExportPage> {
                   ? 'Export failed.'
                   : 'エクスポートに失敗しました。',
             ),
-            backgroundColor: Colors.red,
           ),
         );
       }
@@ -119,148 +116,161 @@ class _PartialExportPageState extends State<PartialExportPage> {
       appBar: AppBar(
         title: Text(isEnglish ? 'Select Data to Export' : 'エクスポートするデータを選択'),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isEnglish ? 'Select Data Types' : 'データタイプを選択',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 16),
-                    CheckboxListTile(
-                      title: Text(isEnglish ? 'Cars' : '車種'),
-                      subtitle: Text(
-                        isEnglish
-                            ? '${settingsProvider.cars.length} cars'
-                            : '${settingsProvider.cars.length}台',
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isEnglish ? 'Select Data Types' : 'データタイプを選択',
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                          const SizedBox(height: 16),
+                          CheckboxListTile(
+                            title: Text(isEnglish ? 'Cars' : '車種'),
+                            subtitle: Text(
+                              isEnglish
+                                  ? '${settingsProvider.cars.length} cars'
+                                  : '${settingsProvider.cars.length}台',
+                            ),
+                            value: _includeCars,
+                            onChanged: (value) {
+                              setState(() {
+                                _includeCars = value ?? false;
+                              });
+                            },
+                          ),
+                          CheckboxListTile(
+                            title:
+                                Text(isEnglish ? 'Saved Settings' : '保存された設定'),
+                            subtitle: Text(
+                              isEnglish
+                                  ? '${settingsProvider.savedSettings.length} settings'
+                                  : '${settingsProvider.savedSettings.length}件',
+                            ),
+                            value: _includeSavedSettings,
+                            onChanged: (value) {
+                              setState(() {
+                                _includeSavedSettings = value ?? false;
+                              });
+                            },
+                          ),
+                          CheckboxListTile(
+                            title: Text(isEnglish ? 'Run Logs' : '走行ログ'),
+                            subtitle: Text(
+                              isEnglish
+                                  ? '${settingsProvider.runLogs.length} logs'
+                                  : '${settingsProvider.runLogs.length}件',
+                            ),
+                            value: _includeRunLogs,
+                            onChanged: (value) {
+                              setState(() {
+                                _includeRunLogs = value ?? false;
+                              });
+                            },
+                          ),
+                          CheckboxListTile(
+                            title: const Text('Owned Parts'),
+                            subtitle: Text(
+                                '${settingsProvider.ownedParts.length} parts'),
+                            value: _includeOwnedParts,
+                            onChanged: (value) {
+                              setState(() {
+                                _includeOwnedParts = value ?? false;
+                              });
+                            },
+                          ),
+                          CheckboxListTile(
+                            title: Text(
+                                isEnglish ? 'Visibility Settings' : '表示設定'),
+                            subtitle: Text(
+                              isEnglish
+                                  ? '${settingsProvider.visibilitySettings.length} cars configured'
+                                  : '${settingsProvider.visibilitySettings.length}台分設定済み',
+                            ),
+                            value: _includeVisibilitySettings,
+                            onChanged: (value) {
+                              setState(() {
+                                _includeVisibilitySettings = value ?? false;
+                              });
+                            },
+                          ),
+                          CheckboxListTile(
+                            title:
+                                Text(isEnglish ? 'Language Settings' : '言語設定'),
+                            subtitle: Text(
+                              isEnglish ? 'Current: English' : '現在: 日本語',
+                            ),
+                            value: _includeLanguageSettings,
+                            onChanged: (value) {
+                              setState(() {
+                                _includeLanguageSettings = value ?? false;
+                              });
+                            },
+                          ),
+                        ],
                       ),
-                      value: _includeCars,
-                      onChanged: (value) {
-                        setState(() {
-                          _includeCars = value ?? false;
-                        });
-                      },
                     ),
-                    CheckboxListTile(
-                      title: Text(isEnglish ? 'Saved Settings' : '保存された設定'),
-                      subtitle: Text(
-                        isEnglish
-                            ? '${settingsProvider.savedSettings.length} settings'
-                            : '${settingsProvider.savedSettings.length}件',
+                  ),
+                  const SizedBox(height: 24),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(Icons.info,
+                                  color:
+                                      Theme.of(context).colorScheme.secondary),
+                              const SizedBox(width: 8),
+                              Text(
+                                isEnglish ? 'Export Summary' : 'エクスポート概要',
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            _getExportSummary(isEnglish),
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                        ],
                       ),
-                      value: _includeSavedSettings,
-                      onChanged: (value) {
-                        setState(() {
-                          _includeSavedSettings = value ?? false;
-                        });
-                      },
                     ),
-                    CheckboxListTile(
-                      title: Text(isEnglish ? 'Run Logs' : '走行ログ'),
-                      subtitle: Text(
-                        isEnglish
-                            ? '${settingsProvider.runLogs.length} logs'
-                            : '${settingsProvider.runLogs.length}件',
-                      ),
-                      value: _includeRunLogs,
-                      onChanged: (value) {
-                        setState(() {
-                          _includeRunLogs = value ?? false;
-                        });
-                      },
+                  ),
+                  const SizedBox(height: 32),
+                  ElevatedButton.icon(
+                    onPressed: _isLoading ? null : _exportSelectedData,
+                    icon: _isLoading
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.download),
+                    label: Text(
+                        isEnglish ? 'Export Selected Data' : '選択されたデータをエクスポート'),
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
-                    CheckboxListTile(
-                      title: const Text('Owned Parts'),
-                      subtitle:
-                          Text('${settingsProvider.ownedParts.length} parts'),
-                      value: _includeOwnedParts,
-                      onChanged: (value) {
-                        setState(() {
-                          _includeOwnedParts = value ?? false;
-                        });
-                      },
-                    ),
-                    CheckboxListTile(
-                      title: Text(isEnglish ? 'Visibility Settings' : '表示設定'),
-                      subtitle: Text(
-                        isEnglish
-                            ? '${settingsProvider.visibilitySettings.length} cars configured'
-                            : '${settingsProvider.visibilitySettings.length}台分設定済み',
-                      ),
-                      value: _includeVisibilitySettings,
-                      onChanged: (value) {
-                        setState(() {
-                          _includeVisibilitySettings = value ?? false;
-                        });
-                      },
-                    ),
-                    CheckboxListTile(
-                      title: Text(isEnglish ? 'Language Settings' : '言語設定'),
-                      subtitle: Text(
-                        isEnglish ? 'Current: English' : '現在: 日本語',
-                      ),
-                      value: _includeLanguageSettings,
-                      onChanged: (value) {
-                        setState(() {
-                          _includeLanguageSettings = value ?? false;
-                        });
-                      },
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 24),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.info, color: Colors.blue),
-                        const SizedBox(width: 8),
-                        Text(
-                          isEnglish ? 'Export Summary' : 'エクスポート概要',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _getExportSummary(isEnglish),
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 32),
-            ElevatedButton.icon(
-              onPressed: _isLoading ? null : _exportSelectedData,
-              icon: _isLoading
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.download),
-              label:
-                  Text(isEnglish ? 'Export Selected Data' : '選択されたデータをエクスポート'),
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

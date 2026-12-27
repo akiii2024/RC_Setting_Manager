@@ -153,6 +153,20 @@ class _CarSettingPageState extends State<CarSettingPage>
   @override
   bool _isSavingSetting = false;
   final Set<String> _settingsMutationsInFlight = <String>{};
+  final TextEditingController _settingSearchController =
+      TextEditingController();
+  @override
+  String _settingSearchQuery = '';
+  @override
+  int? _initialNormalEditorTabIndex;
+
+  @override
+  void _clearSettingSearch() {
+    _settingSearchController.clear();
+    setState(() {
+      _settingSearchQuery = '';
+    });
+  }
 
   @override
   void initState() {
@@ -198,6 +212,7 @@ class _CarSettingPageState extends State<CarSettingPage>
     WidgetsBinding.instance.removeObserver(this);
     _settingNameController.removeListener(_scheduleDraft);
     _trackNameController.removeListener(_scheduleDraft);
+    _settingSearchController.dispose();
     unawaited(_draftService.flush());
     _editController.dispose();
     super.dispose();
@@ -450,6 +465,7 @@ class _CarSettingPageState extends State<CarSettingPage>
     try {
       final aiService = AIAdvisorService();
       final advice = await aiService.analyzeSettings(
+        isEnglish: isEnglish,
         car: widget.originalCar,
         settings: settings,
         settingDefinition: _carSettingDefinition!,
@@ -473,8 +489,11 @@ class _CarSettingPageState extends State<CarSettingPage>
         // エラーメッセージを表示
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-                isEnglish ? 'Failed to get AI advice.' : 'AIアドバイスの取得に失敗しました。'),
+            content: Text(e is AIAdvisorResponseException
+                ? e.message
+                : (isEnglish
+                    ? 'Failed to get AI advice.'
+                    : 'AIアドバイスの取得に失敗しました。')),
             duration: const Duration(seconds: 5),
           ),
         );
@@ -596,29 +615,38 @@ class _CarSettingPageState extends State<CarSettingPage>
 
   // スコアカードウィジェット
   Widget _buildScoreCard(SettingAdvice advice, bool isEnglish) {
-    Color scoreColor;
-    switch (advice.scoreColorName) {
-      case 'green':
-        scoreColor = Colors.green;
-        break;
-      case 'lightGreen':
-        scoreColor = Colors.lightGreen;
-        break;
-      case 'orange':
-        scoreColor = Colors.orange;
-        break;
-      case 'deepOrange':
-        scoreColor = Colors.deepOrange;
-        break;
-      case 'red':
-        scoreColor = Colors.red;
-        break;
-      default:
-        scoreColor = Colors.grey;
-    }
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final (Color badgeColor, Color badgeForeground, Color textColor) =
+        switch (advice.scoreColorName) {
+      'green' => (
+          colorScheme.primaryContainer,
+          colorScheme.onPrimaryContainer,
+          colorScheme.primary,
+        ),
+      'lightGreen' => (
+          colorScheme.secondaryContainer,
+          colorScheme.onSecondaryContainer,
+          colorScheme.secondary,
+        ),
+      'orange' || 'deepOrange' => (
+          colorScheme.tertiaryContainer,
+          colorScheme.onTertiaryContainer,
+          colorScheme.tertiary,
+        ),
+      'red' => (
+          colorScheme.errorContainer,
+          colorScheme.onErrorContainer,
+          colorScheme.error,
+        ),
+      _ => (
+          colorScheme.surfaceContainerHigh,
+          colorScheme.onSurfaceVariant,
+          colorScheme.onSurfaceVariant,
+        ),
+    };
 
     return Card(
-      elevation: 4,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -629,16 +657,15 @@ class _CarSettingPageState extends State<CarSettingPage>
                   width: 60,
                   height: 60,
                   decoration: BoxDecoration(
-                    color: scoreColor,
+                    color: badgeColor,
                     shape: BoxShape.circle,
                   ),
                   child: Center(
                     child: Text(
                       '${advice.overallScore}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        color: badgeForeground,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -650,17 +677,16 @@ class _CarSettingPageState extends State<CarSettingPage>
                     children: [
                       Text(
                         isEnglish ? 'Overall Rating' : '総合評価',
-                        style:
-                            Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       Text(
                         advice.scoreText,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              color: scoreColor,
-                              fontWeight: FontWeight.bold,
-                            ),
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: textColor,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ],
                   ),
@@ -686,7 +712,7 @@ class _CarSettingPageState extends State<CarSettingPage>
       padding: const EdgeInsets.all(16),
       child: Text(
         advice.detailedAnalysis,
-        style: const TextStyle(fontSize: 14, height: 1.6),
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.6),
       ),
     );
   }
@@ -697,7 +723,7 @@ class _CarSettingPageState extends State<CarSettingPage>
       padding: const EdgeInsets.all(16),
       child: Text(
         advice.recommendations,
-        style: const TextStyle(fontSize: 14, height: 1.6),
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.6),
       ),
     );
   }
@@ -708,7 +734,7 @@ class _CarSettingPageState extends State<CarSettingPage>
       padding: const EdgeInsets.all(16),
       child: Text(
         advice.drivingTips,
-        style: const TextStyle(fontSize: 14, height: 1.6),
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.6),
       ),
     );
   }
@@ -733,7 +759,7 @@ class _CarSettingPageState extends State<CarSettingPage>
           actions: [
             IconButton(
               icon: const Icon(Icons.fact_check_outlined),
-              tooltip: 'SUPER GT レギュレーション',
+              tooltip: isEnglish ? 'SUPER GT Regulations' : 'SUPER GT レギュレーション',
               onPressed: _isSavingSetting || _invalidNumberInputs.isNotEmpty
                   ? null
                   : () => Navigator.of(context).push(
@@ -786,11 +812,6 @@ class _CarSettingPageState extends State<CarSettingPage>
           decoration: InputDecoration(
             labelText: isEnglish ? 'Setting Name' : 'セッティング名',
             hintText: isEnglish ? 'e.g. Race Setup 1' : '例：レースセットアップ1',
-            border: const OutlineInputBorder(),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16.0,
-              vertical: 16.0,
-            ),
           ),
         ),
         const SizedBox(height: 16),
@@ -802,11 +823,6 @@ class _CarSettingPageState extends State<CarSettingPage>
                 decoration: InputDecoration(
                   labelText: isEnglish ? 'Track Name' : 'トラック名',
                   hintText: isEnglish ? 'e.g. Tamiya Circuit' : '例：タミヤサーキット',
-                  border: const OutlineInputBorder(),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16.0,
-                    vertical: 16.0,
-                  ),
                   prefixIcon: _currentTrack != null
                       ? Icon(
                           _currentTrack!.type == 'indoor'
@@ -847,12 +863,34 @@ class _CarSettingPageState extends State<CarSettingPage>
         const SizedBox(height: 16),
         Text(
           '${isEnglish ? 'Car' : '車両'}: $carName',
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
+        TextField(
+          key: const Key('setting-item-search-field'),
+          controller: _settingSearchController,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            labelText: isEnglish ? 'Search settings' : '項目を検索',
+            hintText: isEnglish ? 'e.g. Camber, Ride Height' : '例：キャンバー、車高',
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: _settingSearchQuery.isNotEmpty
+                ? IconButton(
+                    tooltip: isEnglish ? 'Clear' : 'クリア',
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: _clearSettingSearch,
+                  )
+                : null,
+          ),
+          onChanged: (value) {
+            setState(() {
+              _settingSearchQuery = value;
+            });
+          },
+        ),
+        const SizedBox(height: 12),
       ],
     );
   }
