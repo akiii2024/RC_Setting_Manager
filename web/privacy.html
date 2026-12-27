@@ -70,7 +70,7 @@
   <p>天気・標準Geminiの利用時には、クラウド同期が無効でもFirebase初期化、匿名認証、App Checkを使用します。匿名ユーザーIDや認証トークンを用いてFunctionsへのアクセスを確認し、Web版のApp CheckではGoogle reCAPTCHA v3を使用します。標準Geminiの利用回数の照会にもこの経路を使用します。</p>
   <p>Functionsは不正利用防止のため、匿名ユーザーIDに基づく識別子、機能別利用回数、制限期間等をFirestoreへ記録します。有効期限フィールドはありますが、実際の自動削除はサーバー側のTTL設定に依存します。Functionsには処理時間、モデル、エラー状態等の運用ログを記録する処理もあります。入力画像・会話をアプリ独自のサーバー保管庫へ継続保存する処理は確認されていませんが、通信先サービスのログや保持の扱いは各サービスの条件に従います。</p>
   <p><strong>現在無効な機能：</strong>ユーザー用Firestoreへの車両・設定・走行記録等の同期、Firebase Storageへのテレメトリー同期、メール・パスワードによるアカウント機能は実装が存在しても、現在の公開版から利用できません。将来有効化するときは、その時点の情報の扱いと削除方法を案内します。</p>
-  <p>利用する第三者サービスは、GitHub Pages（Web配信）、Google Firebase／Google Cloud（Functions、Authentication、App Check、利用制限用Firestore、Secret Manager）、Google reCAPTCHA、Google Gemini、OpenAI、Anthropic、OpenCode Go、OpenWeatherです。すべてが常時使用されるわけではなく、機能と選択したプロバイダーによって異なります。配信・APIへの接続ではIPアドレスやブラウザ・端末に関する通信情報が接続先に伝わります。アプリにFirebase AnalyticsやCrashlyticsによる利用状況収集は組み込まれていません。</p>
+  <p>利用する第三者サービスは、Cloudflare Pages（Web配信）、Google Firebase／Google Cloud（Functions、Authentication、App Check、利用制限用Firestore、Secret Manager）、Google reCAPTCHA、Google Gemini、OpenAI、Anthropic、OpenCode Go、OpenWeatherです。すべてが常時使用されるわけではなく、機能と選択したプロバイダーによって異なります。配信・APIへの接続ではIPアドレスやブラウザ・端末に関する通信情報が接続先に伝わります。アプリにFirebase AnalyticsやCrashlyticsによる利用状況収集は組み込まれていません。</p>
 
   <h2>7. インポート・エクスポートと共有</h2>
   <p>XMLには選択した車両、設定、走行記録、所有パーツ、表示設定・言語設定、テレメトリー付属情報などを含められます。テレメトリー本体は.stgで書き出し、添付した動画も含まれます。XMLだけではテレメトリー波形・動画のバックアップになりません。</p>

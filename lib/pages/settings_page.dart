@@ -2084,8 +2084,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       context,
                       label: 'Privacy Policy',
                       isEnglish: isEnglish,
-                      url:
-                          'https://akiii2024.github.io/RC_Setting_Manager/privacy.html',
+                      url: 'https://rc-setting-manager.pages.dev/privacy.html',
                     ),
                     _buildExternalLink(
                       context,
