@@ -24,6 +24,8 @@ import 'package:rc_setting_manager/providers/settings_provider.dart';
 import 'package:rc_setting_manager/providers/theme_provider.dart';
 import 'package:rc_setting_manager/services/auth_service.dart';
 
+import 'helpers/app_theme_fonts.dart';
+
 double _contrastRatio(Color first, Color second) {
   final a = first.computeLuminance();
   final b = second.computeLuminance();
@@ -85,6 +87,8 @@ Future<void> _waitForInit(
 }
 
 void main() {
+  setUpAll(preloadAppThemeFonts);
+
   for (final brightness in Brightness.values) {
     testWidgets(
       'hero gradient cards maintain WCAG AA contrast (${brightness.name})',

@@ -19,6 +19,8 @@ import 'package:rc_setting_manager/pages/my_garage_page.dart';
 import 'package:rc_setting_manager/providers/app_mode_provider.dart';
 import 'package:rc_setting_manager/providers/settings_provider.dart';
 
+import 'helpers/app_theme_fonts.dart';
+
 Car _car({
   String id = 'tamiya/trf421',
   String name = 'TRF421',
@@ -76,6 +78,8 @@ Future<void> _waitForInit(
 }
 
 void main() {
+  setUpAll(preloadAppThemeFonts);
+
   group('Home and My Garage usability', () {
     testWidgets(
       'recent machine card opens latest setting and New setting opens blank editor',
