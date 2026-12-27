@@ -63,33 +63,46 @@ class _MyGarageContent extends StatelessWidget {
         final groupedGarageCars =
             settingsProvider.getGarageCarsByManufacturer();
 
-        return ListView(
-          padding: EdgeInsets.fromLTRB(16, embedded ? 24 : 16, 16, 24),
-          children: [
-            _GarageSummaryCard(
-              isEnglish: isEnglish,
-              totalCars: settingsProvider.garageCars.length,
-              onBrowseModels: () => _handleBrowseModels(context),
-            ),
-            const SizedBox(height: 24),
-            _OwnedPartsSection(isEnglish: isEnglish),
-            const SizedBox(height: 24),
-            if (groupedGarageCars.isEmpty)
-              _GarageNoCarsCard(
-                isEnglish: isEnglish,
-                onBrowseModels: () => _handleBrowseModels(context),
-              )
-            else
-              ...groupedGarageCars.entries.map(
-                (entry) => Padding(
-                  padding: const EdgeInsets.only(bottom: 24),
-                  child: _ManufacturerGarageSection(
-                    manufacturer: entry.key,
-                    cars: entry.value,
-                  ),
+        return SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  embedded ? 24 : 16,
+                  16,
+                  embedded ? 120 : 24,
                 ),
+                children: [
+                  _GarageSummaryCard(
+                    isEnglish: isEnglish,
+                    totalCars: settingsProvider.garageCars.length,
+                    onBrowseModels: () => _handleBrowseModels(context),
+                  ),
+                  const SizedBox(height: 24),
+                  _OwnedPartsSection(isEnglish: isEnglish),
+                  const SizedBox(height: 24),
+                  if (groupedGarageCars.isEmpty)
+                    _GarageNoCarsCard(
+                      isEnglish: isEnglish,
+                      onBrowseModels: () => _handleBrowseModels(context),
+                    )
+                  else
+                    ...groupedGarageCars.entries.map(
+                      (entry) => Padding(
+                        padding: const EdgeInsets.only(bottom: 24),
+                        child: _ManufacturerGarageSection(
+                          manufacturer: entry.key,
+                          cars: entry.value,
+                        ),
+                      ),
+                    ),
+                ],
               ),
-          ],
+            ),
+          ),
         );
       },
     );
@@ -121,6 +134,13 @@ class _GarageSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final gradientStart =
+        isDark ? colorScheme.primaryContainer : colorScheme.primary;
+    final gradientEnd =
+        isDark ? colorScheme.secondaryContainer : colorScheme.secondary;
+    final foreground =
+        isDark ? colorScheme.onPrimaryContainer : colorScheme.onPrimary;
 
     return Container(
       padding: const EdgeInsets.all(24),
@@ -129,8 +149,8 @@ class _GarageSummaryCard extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            colorScheme.primary,
-            colorScheme.secondary,
+            gradientStart,
+            gradientEnd,
           ],
         ),
         borderRadius: BorderRadius.circular(28),
@@ -141,7 +161,7 @@ class _GarageSummaryCard extends StatelessWidget {
           Text(
             _garageText(isEnglish, 'MY GARAGE', 'マイガレージ'),
             style: theme.textTheme.labelMedium?.copyWith(
-              color: Colors.white70,
+              color: foreground.withValues(alpha: 0.88),
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -153,7 +173,7 @@ class _GarageSummaryCard extends StatelessWidget {
               '$totalCars 台のシャーシを管理中',
             ),
             style: theme.textTheme.headlineSmall?.copyWith(
-              color: Colors.white,
+              color: foreground,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -165,15 +185,15 @@ class _GarageSummaryCard extends StatelessWidget {
               '保有車種をすぐ開くか、全車種一覧から追加できます。',
             ),
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: Colors.white.withValues(alpha: 0.84),
+              color: foreground.withValues(alpha: 0.9),
             ),
           ),
           const SizedBox(height: 18),
           OutlinedButton.icon(
             onPressed: onBrowseModels,
             style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.white,
-              side: const BorderSide(color: Colors.white38),
+              foregroundColor: foreground,
+              side: BorderSide(color: foreground.withValues(alpha: 0.45)),
             ),
             icon: const Icon(Icons.manage_search_rounded),
             label: Text(

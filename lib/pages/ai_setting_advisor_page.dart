@@ -532,7 +532,6 @@ class _AISettingAdvisorPageState extends State<AISettingAdvisorPage> {
             hintText: _isEnglish
                 ? 'Tire condition, frequency, recent changes, etc.'
                 : 'タイヤの状態、再現頻度、直前の変更など',
-            border: const OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: 8),
@@ -621,7 +620,6 @@ class _AISettingAdvisorPageState extends State<AISettingAdvisorPage> {
       initialValue: value,
       decoration: InputDecoration(
         labelText: title,
-        border: const OutlineInputBorder(),
       ),
       items: labels.keys
           .map(
@@ -701,7 +699,6 @@ class _AISettingAdvisorPageState extends State<AISettingAdvisorPage> {
                       minLines: 1,
                       decoration: InputDecoration(
                         hintText: _isEnglish ? 'Your answer' : '質問への回答',
-                        border: const OutlineInputBorder(),
                         counterText: '',
                       ),
                       onSubmitted: (_) => _sendMessage(),
@@ -819,7 +816,6 @@ class _AISettingAdvisorPageState extends State<AISettingAdvisorPage> {
           controller: _derivedNameController,
           decoration: InputDecoration(
             labelText: _isEnglish ? 'Derived setting name' : '派生セット名',
-            border: const OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: 12),

@@ -3,20 +3,28 @@ part of 'statistics_page.dart';
 class _InfoChip extends StatelessWidget {
   final String label;
   final String value;
+  final Color? foregroundColor;
 
   const _InfoChip({
     required this.label,
     required this.value,
+    this.foregroundColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final foreground = foregroundColor ??
+        (theme.brightness == Brightness.dark
+            ? theme.colorScheme.onPrimaryContainer
+            : theme.colorScheme.onPrimary);
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.16),
+        color: foreground.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+        border: Border.all(color: foreground.withValues(alpha: 0.24)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -24,17 +32,17 @@ class _InfoChip extends StatelessWidget {
         children: [
           Text(
             label,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Colors.white.withValues(alpha: 0.85),
-                ),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: foreground.withValues(alpha: 0.88),
+            ),
           ),
           const SizedBox(height: 4),
           Text(
             value,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                ),
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: foreground,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ],
       ),
@@ -46,48 +54,56 @@ class _FrostedPanel extends StatelessWidget {
   final String label;
   final String value;
   final String? subtitle;
+  final Color? foregroundColor;
 
   const _FrostedPanel({
     required this.label,
     required this.value,
     this.subtitle,
+    this.foregroundColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final foreground = foregroundColor ??
+        (theme.brightness == Brightness.dark
+            ? theme.colorScheme.onPrimaryContainer
+            : theme.colorScheme.onPrimary);
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.12),
+        color: foreground.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+        border: Border.all(color: foreground.withValues(alpha: 0.22)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Colors.white.withValues(alpha: 0.85),
-                ),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: foreground.withValues(alpha: 0.88),
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             value,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                ),
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: foreground,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           if (subtitle != null) ...[
             const SizedBox(height: 6),
             Text(
               subtitle!,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.82),
-                  ),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: foreground.withValues(alpha: 0.88),
+              ),
             ),
           ],
         ],

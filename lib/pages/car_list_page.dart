@@ -499,12 +499,14 @@ class CarListItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final settingsProvider = Provider.of<SettingsProvider>(context);
     final isEnglish = settingsProvider.isEnglish;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(24),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
@@ -513,10 +515,14 @@ class CarListItem extends StatelessWidget {
                 width: 60,
                 height: 60,
                 decoration: BoxDecoration(
-                  color: Colors.grey[200],
-                  borderRadius: BorderRadius.circular(8),
+                  color: colorScheme.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(16),
                 ),
-                child: const Icon(Icons.directions_car, size: 40),
+                child: Icon(
+                  Icons.directions_car,
+                  size: 36,
+                  color: colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -528,9 +534,8 @@ class CarListItem extends StatelessWidget {
                         Flexible(
                           child: Text(
                             car.name,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -543,9 +548,8 @@ class CarListItem extends StatelessWidget {
                       isEnglish
                           ? 'Tap to configure settings'
                           : 'タップしてセッティングを行う',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
                       ),
                     ),
                     if (onGarageToggle != null) ...[

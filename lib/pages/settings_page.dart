@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../app/app_theme.dart';
 import '../domain/settings/setting_label_mode.dart';
 import '../providers/theme_provider.dart';
 import '../providers/settings_provider.dart';
@@ -98,6 +99,81 @@ class _SettingsPageState extends State<SettingsPage> {
 
   bool _showOnlineFeatures() => false;
 
+  Widget _buildSectionHeader(BuildContext context, String title) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+      child: Text(
+        title,
+        style: theme.textTheme.labelLarge?.copyWith(
+          color: theme.colorScheme.primary,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildSettingsGroup(
+    BuildContext context,
+    List<Widget> tiles,
+  ) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final borderSide = BorderSide(
+      color: colorScheme.outlineVariant.withValues(alpha: 0.38),
+    );
+    final items = <Widget>[];
+    for (var i = 0; i < tiles.length; i++) {
+      final isFirst = i == 0;
+      final isLast = i == tiles.length - 1;
+      final borderRadius = BorderRadius.vertical(
+        top: isFirst ? const Radius.circular(24) : Radius.zero,
+        bottom: isLast ? const Radius.circular(24) : Radius.zero,
+      );
+      if (!isFirst) {
+        items.add(
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerLow,
+              border: Border(left: borderSide, right: borderSide),
+            ),
+            child: const Divider(indent: 16, endIndent: 16),
+          ),
+        );
+      }
+      items.add(
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerLow,
+            borderRadius: borderRadius,
+            border: Border(
+              top: isFirst ? borderSide : BorderSide.none,
+              left: borderSide,
+              right: borderSide,
+              bottom: isLast ? borderSide : BorderSide.none,
+            ),
+          ),
+          child: ClipRRect(
+            borderRadius: borderRadius,
+            child: Material(
+              type: MaterialType.transparency,
+              child: ListTileTheme.merge(
+                shape: RoundedRectangleBorder(borderRadius: borderRadius),
+                child: tiles[i],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return items;
+  }
+
+  Widget _trailingChevron(ColorScheme colorScheme) => Icon(
+        Icons.chevron_right_rounded,
+        size: 22,
+        color: colorScheme.onSurfaceVariant,
+      );
+
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
@@ -113,534 +189,546 @@ class _SettingsPageState extends State<SettingsPage> {
       appBar: AppBar(
         title: Text(isEnglish ? 'Settings' : '設定'),
       ),
-      body: Theme(
-        data: theme.copyWith(
-          listTileTheme: theme.listTileTheme.copyWith(
-            tileColor: colorScheme.surfaceContainerHigh,
-            selectedTileColor: colorScheme.secondaryContainer,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(24),
-              side: BorderSide(
-                color: colorScheme.outlineVariant.withValues(alpha: 0.58),
-              ),
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
+              children: <Widget>[
+                _buildSectionHeader(
+                  context,
+                  isEnglish ? 'Appearance & Language' : '外観と言語',
+                ),
+                ..._buildSettingsGroup(context, [
+                  ListTile(
+                    leading: const Icon(Icons.dark_mode_outlined),
+                    title: Text(isEnglish ? 'Dark Mode' : 'ダークモード'),
+                    subtitle: Text(
+                      _themeModeLabel(themeProvider.themeMode, isEnglish),
+                    ),
+                    trailing: _trailingChevron(colorScheme),
+                    onTap: _isThemeMutationInFlight
+                        ? null
+                        : () => _showThemeModeDialog(context),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.language_rounded),
+                    title: Text(isEnglish ? 'Language' : '言語'),
+                    subtitle: Text(isEnglish ? 'English' : '日本語'),
+                    trailing: _trailingChevron(colorScheme),
+                    onTap: () => _showLanguageDialog(context),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.translate_rounded),
+                    title: Text(isEnglish ? 'Setting labels' : '項目名の表記'),
+                    subtitle: Text(
+                      _settingLabelModeText(
+                        settingsProvider.settingLabelMode,
+                        isEnglish,
+                      ),
+                    ),
+                    trailing: _trailingChevron(colorScheme),
+                    onTap: () => _showSettingLabelModeDialog(context),
+                  ),
+                ]),
+                _buildSectionHeader(
+                  context,
+                  isEnglish ? 'Setup Editor' : 'セッティング編集',
+                ),
+                ..._buildSettingsGroup(context, [
+                  ListTile(
+                    leading: const Icon(Icons.visibility_outlined),
+                    title: Text(isEnglish ? 'Display Settings' : '表示設定'),
+                    subtitle: Text(
+                      isEnglish
+                          ? 'Set display items for each machine'
+                          : '各マシンごとの表示項目を設定します',
+                    ),
+                    trailing: _trailingChevron(colorScheme),
+                    onTap: () => _showVisibilitySettingsDialog(context),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.dashboard_customize_outlined),
+                    title: Text(isEnglish ? 'Editor Layout' : '編集レイアウト'),
+                    subtitle: Text(
+                      settingsProvider.usePaperStyleEditor
+                          ? (isEnglish ? 'Paper UI' : '紙UI')
+                          : (isEnglish ? 'App UI' : 'アプリUI'),
+                    ),
+                    trailing: _trailingChevron(colorScheme),
+                    onTap: () => _showEditorLayoutDialog(context),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.save_outlined),
+                    title: Text(isEnglish ? 'Auto Save' : '自動保存'),
+                    subtitle: Text(
+                      isEnglish
+                          ? 'Automatically save setting changes (Coming Soon)'
+                          : 'セッティングの変更を自動的に保存します（準備中）',
+                    ),
+                    trailing: Icon(
+                      Icons.lock_outline,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ]),
+                _buildSectionHeader(
+                  context,
+                  isEnglish ? 'Privacy & External Services' : 'プライバシーと外部サービス',
+                ),
+                ..._buildSettingsGroup(context, [
+                  ListTile(
+                    title: Text(
+                      isEnglish
+                          ? 'Location and Weather Services'
+                          : '位置情報・天気サービス',
+                    ),
+                    subtitle: Text(_locationConsentStatusText(isEnglish)),
+                    leading: const Icon(Icons.location_on_outlined),
+                    trailing: _isLoadingLocationConsent
+                        ? const SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : _trailingChevron(colorScheme),
+                    onTap: _isLoadingLocationConsent
+                        ? null
+                        : () => _showLocationConsentSettingsDialog(
+                              context,
+                              isEnglish,
+                            ),
+                  ),
+                  ListTile(
+                    title: Text(
+                      isEnglish ? 'AI and OCR Data Sharing' : 'AI・OCRのデータ送信',
+                    ),
+                    subtitle: Text(_aiConsentStatusText(isEnglish)),
+                    leading: const Icon(Icons.policy_outlined),
+                    trailing: _isLoadingAiConsent
+                        ? const SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : _trailingChevron(colorScheme),
+                    onTap: _isLoadingAiConsent
+                        ? null
+                        : () => _showAiConsentSettingsDialog(
+                              context,
+                              isEnglish,
+                            ),
+                  ),
+                  if (_isDeveloperModeUnlocked)
+                    SwitchListTile(
+                      secondary: Icon(
+                        Icons.developer_mode_outlined,
+                        color: colorScheme.primary,
+                      ),
+                      title: Text(isEnglish ? 'Developer Mode' : '開発者モード'),
+                      subtitle: Text(
+                        isEnglish
+                            ? 'Enable personal AI API keys and direct requests'
+                            : '個人APIキーによるAI利用を有効にします',
+                      ),
+                      value: _isDeveloperModeEnabled,
+                      onChanged: _isLoadingDeveloperMode ||
+                              _isDeveloperModeMutationInFlight
+                          ? null
+                          : (value) =>
+                              _setDeveloperModeEnabled(value, isEnglish),
+                    ),
+                  if (_isDeveloperModeEnabled)
+                    ListTile(
+                      title: Text(
+                        isEnglish ? 'Personal AI API settings' : '個人AI API設定',
+                      ),
+                      subtitle: Text(
+                        _isLoadingAiProvider
+                            ? (isEnglish ? 'Loading...' : '読み込み中...')
+                            : (_aiProviderSummary ??
+                                (isEnglish ? 'Not configured' : '未設定')),
+                      ),
+                      leading: const Icon(Icons.key_outlined),
+                      trailing: _isLoadingAiProvider
+                          ? const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : _trailingChevron(colorScheme),
+                      onTap: _isLoadingAiProvider
+                          ? null
+                          : () async {
+                              await Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (context) => AiProviderSettingsPage(
+                                    isEnglish: isEnglish,
+                                  ),
+                                ),
+                              );
+                              await _loadAiProviderState();
+                            },
+                    ),
+                ]),
+                if (_showOnlineFeatures()) ...[
+                  _buildSectionHeader(
+                    context,
+                    isEnglish ? 'Online Features' : 'オンライン機能',
+                  ),
+                  ..._buildSettingsGroup(context, [
+                    ListTile(
+                      title: Text(isEnglish ? 'Online Features' : 'オンライン機能'),
+                      subtitle: Text(
+                        isEnglish
+                            ? 'Sign in to sync your data across devices'
+                            : 'サインインしてデバイス間でデータを同期',
+                      ),
+                    ),
+                    if (authService == null ||
+                        !authService.isFirebaseAvailable) ...[
+                      ListTile(
+                        title: Text(
+                          isEnglish
+                              ? 'Firebase Not Available'
+                              : 'Firebaseが利用できません',
+                        ),
+                        subtitle: Text(
+                          isEnglish
+                              ? 'Please check Firebase configuration'
+                              : 'Firebase設定を確認してください',
+                        ),
+                        leading: Icon(
+                          Icons.warning,
+                          color: colorScheme.tertiary,
+                        ),
+                      ),
+                    ] else if (!authService.isSignedIn) ...[
+                      ListTile(
+                        title: Text(
+                          isEnglish ? 'Sign In / Sign Up' : 'サインイン / サインアップ',
+                        ),
+                        subtitle: Text(
+                          isEnglish
+                              ? 'Create account or sign in to sync data'
+                              : 'アカウントを作成またはサインインしてデータを同期',
+                        ),
+                        leading: const Icon(Icons.login),
+                        trailing: _trailingChevron(colorScheme),
+                        onTap: () => Navigator.of(context).pushNamed('/login'),
+                      ),
+                    ] else if (authService.isGuestUser) ...[
+                      ListTile(
+                        title: Text(isEnglish ? 'Create Account' : 'アカウント作成'),
+                        subtitle: Text(
+                          isEnglish
+                              ? 'Convert guest account to permanent account'
+                              : 'ゲストアカウントを永続アカウントに変換',
+                        ),
+                        leading: Icon(
+                          Icons.person_add,
+                          color: colorScheme.primary,
+                        ),
+                        trailing: _trailingChevron(colorScheme),
+                        onTap: () => Navigator.of(context).pushNamed('/login'),
+                      ),
+                      ListTile(
+                        title: Text(isEnglish ? 'Guest Account' : 'ゲストアカウント'),
+                        subtitle: Text(
+                          isEnglish
+                              ? 'Your data is saved locally and in cloud'
+                              : 'データはローカルとクラウドに保存されています',
+                        ),
+                        leading: Icon(
+                          Icons.person_outline,
+                          color: colorScheme.secondary,
+                        ),
+                      ),
+                    ] else ...[
+                      ListTile(
+                        title: Text(isEnglish ? 'Signed in as' : 'サインイン中'),
+                        subtitle: Text(authService.currentUser?.email ?? ''),
+                        leading: const Icon(Icons.account_circle),
+                      ),
+                      SwitchListTile(
+                        title: Text(isEnglish ? 'Online Sync' : 'オンライン同期'),
+                        subtitle: Text(
+                          isEnglish
+                              ? 'Automatically sync data to cloud'
+                              : 'データを自動的にクラウドに同期',
+                        ),
+                        value: appModeProvider?.isOnlineActive ?? false,
+                        onChanged: appModeProvider == null ||
+                                _isOnlineModeMutationInFlight
+                            ? null
+                            : (bool value) async {
+                                setState(
+                                    () => _isOnlineModeMutationInFlight = true);
+                                try {
+                                  if (value) {
+                                    await appModeProvider.setOnlineAndInit();
+                                    final syncResult =
+                                        await settingsProvider.syncToFirebase();
+                                    if (!context.mounted) return;
+                                    if (syncResult
+                                        is SettingsOperationFailure<void>) {
+                                      messenger.showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            isEnglish
+                                                ? 'Online sync was enabled, but the initial upload failed. Your data remains saved on this device.'
+                                                : 'オンライン同期は有効になりましたが、初回同期に失敗しました。データは端末に保存されています。',
+                                          ),
+                                        ),
+                                      );
+                                      return;
+                                    }
+                                    final warning = (syncResult
+                                            as SettingsOperationSuccess<void>)
+                                        .warning;
+                                    if (warning != null) {
+                                      handleSettingsOperationResult(
+                                        context,
+                                        syncResult,
+                                        isEnglish: isEnglish,
+                                      );
+                                      return;
+                                    }
+                                  } else {
+                                    await appModeProvider.setOffline();
+                                  }
+                                  if (mounted) {
+                                    messenger.showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          value
+                                              ? (isEnglish
+                                                  ? 'Online sync enabled'
+                                                  : 'オンライン同期が有効になりました')
+                                              : (isEnglish
+                                                  ? 'Online sync disabled'
+                                                  : 'オンライン同期が無効になりました'),
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                } catch (e) {
+                                  debugLog('Online mode toggle failed: $e');
+                                  if (mounted) {
+                                    messenger.showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          isEnglish
+                                              ? 'Failed to toggle sync.'
+                                              : '同期の切り替えに失敗しました。',
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                } finally {
+                                  if (mounted) {
+                                    setState(() =>
+                                        _isOnlineModeMutationInFlight = false);
+                                  }
+                                }
+                              },
+                      ),
+                      ListTile(
+                        title: Text(isEnglish ? 'Sync Now' : '今すぐ同期'),
+                        subtitle: Text(
+                          isEnglish
+                              ? 'Manually sync data to cloud'
+                              : '手動でデータをクラウドに同期',
+                        ),
+                        leading: const Icon(Icons.sync),
+                        trailing: _trailingChevron(colorScheme),
+                        onTap: !(appModeProvider?.isOnlineActive ?? false) ||
+                                _isCloudOperationInFlight
+                            ? null
+                            : () async {
+                                setState(
+                                    () => _isCloudOperationInFlight = true);
+                                try {
+                                  final result =
+                                      await settingsProvider.syncToFirebase();
+                                  if (context.mounted &&
+                                      handleSettingsOperationResult(
+                                        context,
+                                        result,
+                                        isEnglish: isEnglish,
+                                      )) {
+                                    messenger.showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          isEnglish
+                                              ? 'Data synced successfully'
+                                              : 'データの同期が完了しました',
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                } catch (e) {
+                                  if (mounted) {
+                                    messenger.showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          isEnglish
+                                              ? 'Sync failed.'
+                                              : '同期に失敗しました。',
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                } finally {
+                                  if (mounted) {
+                                    setState(() =>
+                                        _isCloudOperationInFlight = false);
+                                  }
+                                }
+                              },
+                      ),
+                      ListTile(
+                        title: Text(
+                          isEnglish ? 'Load from Cloud' : 'クラウドから読み込み',
+                        ),
+                        subtitle: Text(
+                          isEnglish
+                              ? 'Load data from cloud storage'
+                              : 'クラウドストレージからデータを読み込み',
+                        ),
+                        leading: const Icon(Icons.cloud_download),
+                        trailing: _trailingChevron(colorScheme),
+                        onTap: !(appModeProvider?.isOnlineActive ?? false) ||
+                                _isCloudOperationInFlight
+                            ? null
+                            : () async {
+                                setState(
+                                    () => _isCloudOperationInFlight = true);
+                                try {
+                                  final result =
+                                      await settingsProvider.loadFromFirebase();
+                                  if (context.mounted &&
+                                      handleSettingsOperationResult(
+                                        context,
+                                        result,
+                                        isEnglish: isEnglish,
+                                      )) {
+                                    messenger.showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          isEnglish
+                                              ? 'Data loaded successfully'
+                                              : 'データの読み込みが完了しました',
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                } catch (e) {
+                                  if (mounted) {
+                                    messenger.showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          isEnglish
+                                              ? 'Load failed.'
+                                              : '読み込みに失敗しました。',
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                } finally {
+                                  if (mounted) {
+                                    setState(() =>
+                                        _isCloudOperationInFlight = false);
+                                  }
+                                }
+                              },
+                      ),
+                      ListTile(
+                        title: Text(isEnglish ? 'Sign Out' : 'サインアウト'),
+                        leading: const Icon(Icons.logout),
+                        trailing: _trailingChevron(colorScheme),
+                        onTap: () async {
+                          try {
+                            await authService.signOut();
+                            if (mounted) {
+                              messenger.showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    isEnglish
+                                        ? 'Signed out successfully'
+                                        : 'サインアウトしました',
+                                  ),
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            if (mounted) {
+                              messenger.showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    isEnglish
+                                        ? 'Sign out failed.'
+                                        : 'サインアウトに失敗しました。',
+                                  ),
+                                ),
+                              );
+                            }
+                          }
+                        },
+                      ),
+                    ],
+                  ]),
+                ],
+                _buildSectionHeader(
+                  context,
+                  isEnglish ? 'Data & Support' : 'データとサポート',
+                ),
+                ..._buildSettingsGroup(context, [
+                  ListTile(
+                    title: Text(
+                      isEnglish ? 'Import / Export' : 'インポート / エクスポート',
+                    ),
+                    subtitle: Text(
+                      isEnglish
+                          ? 'Backup and restore data using XML files'
+                          : 'XMLファイルを使用してデータをバックアップ・復元',
+                    ),
+                    leading: const Icon(Icons.import_export),
+                    trailing: _trailingChevron(colorScheme),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => const ImportExportPage(),
+                        ),
+                      );
+                    },
+                  ),
+                  ListTile(
+                    key: const Key('tutorial-replay-tile'),
+                    title: Text(
+                      isEnglish ? 'View Tutorial' : 'チュートリアルを見る',
+                    ),
+                    subtitle: Text(
+                      isEnglish
+                          ? 'Review the basic workflow and main controls'
+                          : '基本の使い方と主な操作をもう一度確認します',
+                    ),
+                    leading: const Icon(Icons.help_outline_rounded),
+                    trailing: _trailingChevron(colorScheme),
+                    onTap: () => Navigator.of(context).pushNamed('/tutorial'),
+                  ),
+                  ListTile(
+                    title: Text(isEnglish ? 'About This App' : 'アプリについて'),
+                    leading: const Icon(Icons.info_outline_rounded),
+                    trailing: _trailingChevron(colorScheme),
+                    onTap: () => _showAboutDialog(context),
+                  ),
+                ]),
+              ],
             ),
           ),
-        ),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
-          children: <Widget>[
-            ListTile(
-              leading: const Icon(Icons.dark_mode_outlined),
-              title: Text(isEnglish ? 'Dark Mode' : 'ダークモード'),
-              subtitle:
-                  Text(_themeModeLabel(themeProvider.themeMode, isEnglish)),
-              trailing: const Icon(Icons.arrow_forward_ios),
-              onTap: _isThemeMutationInFlight
-                  ? null
-                  : () => _showThemeModeDialog(context),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-            ),
-            const SizedBox(height: 8.0),
-            const Divider(),
-            const SizedBox(height: 8.0),
-            ListTile(
-              leading: const Icon(Icons.visibility_outlined),
-              title: Text(isEnglish ? 'Display Settings' : '表示設定'),
-              subtitle: Text(isEnglish
-                  ? 'Set display items for each machine'
-                  : '各マシンごとの表示項目を設定します'),
-              trailing: const Icon(Icons.arrow_forward_ios),
-              onTap: () {
-                _showVisibilitySettingsDialog(context);
-              },
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-            ),
-            const SizedBox(height: 16.0),
-            ListTile(
-              leading: const Icon(Icons.dashboard_customize_outlined),
-              title: Text(isEnglish ? 'Editor Layout' : '編集レイアウト'),
-              subtitle: Text(settingsProvider.usePaperStyleEditor
-                  ? (isEnglish ? 'Paper UI' : '紙UI')
-                  : (isEnglish ? 'App UI' : 'アプリUI')),
-              trailing: const Icon(Icons.arrow_forward_ios),
-              onTap: () => _showEditorLayoutDialog(context),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-            ),
-            const SizedBox(height: 16.0),
-            ListTile(
-              leading: const Icon(Icons.save_outlined),
-              title: Text(isEnglish ? 'Auto Save' : '自動保存'),
-              subtitle: Text(isEnglish
-                  ? 'Automatically save setting changes (Coming Soon)'
-                  : 'セッティングの変更を自動的に保存します（準備中）'),
-              trailing: const Icon(Icons.lock_outline),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-            ),
-            const SizedBox(height: 16.0),
-            ListTile(
-              leading: const Icon(Icons.translate_rounded),
-              title: Text(isEnglish ? 'Setting labels' : '項目名の表記'),
-              subtitle: Text(_settingLabelModeText(
-                settingsProvider.settingLabelMode,
-                isEnglish,
-              )),
-              trailing: const Icon(Icons.arrow_forward_ios),
-              onTap: () => _showSettingLabelModeDialog(context),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-            ),
-            ListTile(
-              leading: const Icon(Icons.language_rounded),
-              title: Text(isEnglish ? 'Language' : '言語'),
-              subtitle: Text(isEnglish ? 'English' : '日本語'),
-              trailing: const Icon(Icons.arrow_forward_ios),
-              onTap: () => _showLanguageDialog(context),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-            ),
-            const SizedBox(height: 16.0),
-            ListTile(
-              title: Text(
-                isEnglish ? 'Location and Weather Services' : '位置情報・天気サービス',
-              ),
-              subtitle: Text(_locationConsentStatusText(isEnglish)),
-              leading: const Icon(Icons.location_on_outlined),
-              trailing: _isLoadingLocationConsent
-                  ? const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.arrow_forward_ios),
-              onTap: _isLoadingLocationConsent
-                  ? null
-                  : () => _showLocationConsentSettingsDialog(
-                        context,
-                        isEnglish,
-                      ),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-            ),
-            const SizedBox(height: 16.0),
-            if (_isDeveloperModeUnlocked) ...[
-              const SizedBox(height: 16.0),
-              SwitchListTile(
-                secondary: const Icon(Icons.developer_mode_outlined),
-                title: Text(isEnglish ? 'Developer Mode' : '開発者モード'),
-                subtitle: Text(isEnglish
-                    ? 'Enable personal AI API keys and direct requests'
-                    : '個人APIキーによるAI利用を有効にします'),
-                value: _isDeveloperModeEnabled,
-                onChanged:
-                    _isLoadingDeveloperMode || _isDeveloperModeMutationInFlight
-                        ? null
-                        : (value) => _setDeveloperModeEnabled(value, isEnglish),
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-              ),
-            ],
-            if (_isDeveloperModeEnabled) ...[
-              const SizedBox(height: 16.0),
-              ListTile(
-                title: Text(
-                  isEnglish ? 'Personal AI API settings' : '個人AI API設定',
-                ),
-                subtitle: Text(
-                  _isLoadingAiProvider
-                      ? (isEnglish ? 'Loading...' : '読み込み中...')
-                      : (_aiProviderSummary ??
-                          (isEnglish ? 'Not configured' : '未設定')),
-                ),
-                leading: const Icon(Icons.key_outlined),
-                trailing: _isLoadingAiProvider
-                    ? const SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.arrow_forward_ios),
-                onTap: _isLoadingAiProvider
-                    ? null
-                    : () async {
-                        await Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => AiProviderSettingsPage(
-                              isEnglish: isEnglish,
-                            ),
-                          ),
-                        );
-                        await _loadAiProviderState();
-                      },
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-              ),
-            ],
-            const SizedBox(height: 16.0),
-            ListTile(
-              title: Text(
-                isEnglish ? 'AI and OCR Data Sharing' : 'AI・OCRのデータ送信',
-              ),
-              subtitle: Text(_aiConsentStatusText(isEnglish)),
-              leading: const Icon(Icons.policy_outlined),
-              trailing: _isLoadingAiConsent
-                  ? const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.arrow_forward_ios),
-              onTap: _isLoadingAiConsent
-                  ? null
-                  : () => _showAiConsentSettingsDialog(
-                        context,
-                        isEnglish,
-                      ),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-            ),
-            const SizedBox(height: 8.0),
-            const Divider(),
-            const SizedBox(height: 8.0),
-            if (_showOnlineFeatures()) ...[
-              // オンライン機能セクション
-              ListTile(
-                title: Text(isEnglish ? 'Online Features' : 'オンライン機能'),
-                subtitle: Text(isEnglish
-                    ? 'Sign in to sync your data across devices'
-                    : 'サインインしてデバイス間でデータを同期'),
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-              ),
-              if (authService == null || !authService.isFirebaseAvailable) ...[
-                ListTile(
-                  title: Text(isEnglish
-                      ? 'Firebase Not Available'
-                      : 'Firebaseが利用できません'),
-                  subtitle: Text(isEnglish
-                      ? 'Please check Firebase configuration'
-                      : 'Firebase設定を確認してください'),
-                  leading: const Icon(Icons.warning, color: Colors.orange),
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16.0, vertical: 8.0),
-                ),
-              ] else if (!authService.isSignedIn) ...[
-                ListTile(
-                  title:
-                      Text(isEnglish ? 'Sign In / Sign Up' : 'サインイン / サインアップ'),
-                  subtitle: Text(isEnglish
-                      ? 'Create account or sign in to sync data'
-                      : 'アカウントを作成またはサインインしてデータを同期'),
-                  leading: const Icon(Icons.login),
-                  trailing: const Icon(Icons.arrow_forward_ios),
-                  onTap: () {
-                    Navigator.of(context).pushNamed('/login');
-                  },
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16.0, vertical: 8.0),
-                ),
-              ] else if (authService.isGuestUser) ...[
-                // ゲストユーザー用のアカウント作成セクション
-                ListTile(
-                  title: Text(isEnglish ? 'Create Account' : 'アカウント作成'),
-                  subtitle: Text(isEnglish
-                      ? 'Convert guest account to permanent account'
-                      : 'ゲストアカウントを永続アカウントに変換'),
-                  leading: const Icon(Icons.person_add, color: Colors.blue),
-                  trailing: const Icon(Icons.arrow_forward_ios),
-                  onTap: () {
-                    Navigator.of(context).pushNamed('/login');
-                  },
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16.0, vertical: 8.0),
-                ),
-                ListTile(
-                  title: Text(isEnglish ? 'Guest Account' : 'ゲストアカウント'),
-                  subtitle: Text(isEnglish
-                      ? 'Your data is saved locally and in cloud'
-                      : 'データはローカルとクラウドに保存されています'),
-                  leading:
-                      const Icon(Icons.person_outline, color: Colors.green),
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16.0, vertical: 8.0),
-                ),
-              ] else ...[
-                ListTile(
-                  title: Text(isEnglish ? 'Signed in as' : 'サインイン中'),
-                  subtitle: Text(authService.currentUser?.email ?? ''),
-                  leading: const Icon(Icons.account_circle),
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16.0, vertical: 8.0),
-                ),
-                SwitchListTile(
-                  title: Text(isEnglish ? 'Online Sync' : 'オンライン同期'),
-                  subtitle: Text(isEnglish
-                      ? 'Automatically sync data to cloud'
-                      : 'データを自動的にクラウドに同期'),
-                  value: appModeProvider?.isOnlineActive ?? false,
-                  onChanged: appModeProvider == null ||
-                          _isOnlineModeMutationInFlight
-                      ? null
-                      : (bool value) async {
-                          setState(() => _isOnlineModeMutationInFlight = true);
-                          try {
-                            if (value) {
-                              await appModeProvider.setOnlineAndInit();
-                              final syncResult =
-                                  await settingsProvider.syncToFirebase();
-                              if (!context.mounted) return;
-                              if (syncResult
-                                  is SettingsOperationFailure<void>) {
-                                messenger.showSnackBar(
-                                  SnackBar(
-                                    content: Text(isEnglish
-                                        ? 'Online sync was enabled, but the initial upload failed. Your data remains saved on this device.'
-                                        : 'オンライン同期は有効になりましたが、初回同期に失敗しました。データは端末に保存されています。'),
-                                    backgroundColor: Colors.orange,
-                                  ),
-                                );
-                                return;
-                              }
-                              final warning =
-                                  (syncResult as SettingsOperationSuccess<void>)
-                                      .warning;
-                              if (warning != null) {
-                                handleSettingsOperationResult(
-                                  context,
-                                  syncResult,
-                                  isEnglish: isEnglish,
-                                );
-                                return;
-                              }
-                            } else {
-                              await appModeProvider.setOffline();
-                            }
-                            if (mounted) {
-                              messenger.showSnackBar(
-                                SnackBar(
-                                  content: Text(value
-                                      ? (isEnglish
-                                          ? 'Online sync enabled'
-                                          : 'オンライン同期が有効になりました')
-                                      : (isEnglish
-                                          ? 'Online sync disabled'
-                                          : 'オンライン同期が無効になりました')),
-                                  backgroundColor: Colors.green,
-                                ),
-                              );
-                            }
-                          } catch (e) {
-                            debugLog('Online mode toggle failed: $e');
-                            if (mounted) {
-                              messenger.showSnackBar(
-                                SnackBar(
-                                  content: Text(isEnglish
-                                      ? 'Failed to toggle sync.'
-                                      : '同期の切り替えに失敗しました。'),
-                                  backgroundColor: Colors.red,
-                                ),
-                              );
-                            }
-                          } finally {
-                            if (mounted) {
-                              setState(
-                                  () => _isOnlineModeMutationInFlight = false);
-                            }
-                          }
-                        },
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16.0, vertical: 8.0),
-                ),
-                ListTile(
-                  title: Text(isEnglish ? 'Sync Now' : '今すぐ同期'),
-                  subtitle: Text(isEnglish
-                      ? 'Manually sync data to cloud'
-                      : '手動でデータをクラウドに同期'),
-                  leading: const Icon(Icons.sync),
-                  trailing: const Icon(Icons.arrow_forward_ios),
-                  onTap: !(appModeProvider?.isOnlineActive ?? false) ||
-                          _isCloudOperationInFlight
-                      ? null
-                      : () async {
-                          setState(() => _isCloudOperationInFlight = true);
-                          try {
-                            final result =
-                                await settingsProvider.syncToFirebase();
-                            if (context.mounted &&
-                                handleSettingsOperationResult(
-                                  context,
-                                  result,
-                                  isEnglish: isEnglish,
-                                )) {
-                              messenger.showSnackBar(
-                                SnackBar(
-                                  content: Text(isEnglish
-                                      ? 'Data synced successfully'
-                                      : 'データの同期が完了しました'),
-                                  backgroundColor: Colors.green,
-                                ),
-                              );
-                            }
-                          } catch (e) {
-                            if (mounted) {
-                              messenger.showSnackBar(
-                                SnackBar(
-                                  content: Text(isEnglish
-                                      ? 'Sync failed.'
-                                      : '同期に失敗しました。'),
-                                  backgroundColor: Colors.red,
-                                ),
-                              );
-                            }
-                          } finally {
-                            if (mounted) {
-                              setState(() => _isCloudOperationInFlight = false);
-                            }
-                          }
-                        },
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16.0, vertical: 8.0),
-                ),
-                ListTile(
-                  title: Text(isEnglish ? 'Load from Cloud' : 'クラウドから読み込み'),
-                  subtitle: Text(isEnglish
-                      ? 'Load data from cloud storage'
-                      : 'クラウドストレージからデータを読み込み'),
-                  leading: const Icon(Icons.cloud_download),
-                  trailing: const Icon(Icons.arrow_forward_ios),
-                  onTap: !(appModeProvider?.isOnlineActive ?? false) ||
-                          _isCloudOperationInFlight
-                      ? null
-                      : () async {
-                          setState(() => _isCloudOperationInFlight = true);
-                          try {
-                            final result =
-                                await settingsProvider.loadFromFirebase();
-                            if (context.mounted &&
-                                handleSettingsOperationResult(
-                                  context,
-                                  result,
-                                  isEnglish: isEnglish,
-                                )) {
-                              messenger.showSnackBar(
-                                SnackBar(
-                                  content: Text(isEnglish
-                                      ? 'Data loaded successfully'
-                                      : 'データの読み込みが完了しました'),
-                                  backgroundColor: Colors.green,
-                                ),
-                              );
-                            }
-                          } catch (e) {
-                            if (mounted) {
-                              messenger.showSnackBar(
-                                SnackBar(
-                                  content: Text(isEnglish
-                                      ? 'Load failed.'
-                                      : '読み込みに失敗しました。'),
-                                  backgroundColor: Colors.red,
-                                ),
-                              );
-                            }
-                          } finally {
-                            if (mounted) {
-                              setState(() => _isCloudOperationInFlight = false);
-                            }
-                          }
-                        },
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16.0, vertical: 8.0),
-                ),
-                ListTile(
-                  title: Text(isEnglish ? 'Sign Out' : 'サインアウト'),
-                  leading: const Icon(Icons.logout),
-                  trailing: const Icon(Icons.arrow_forward_ios),
-                  onTap: () async {
-                    try {
-                      await authService.signOut();
-                      if (mounted) {
-                        messenger.showSnackBar(
-                          SnackBar(
-                            content: Text(isEnglish
-                                ? 'Signed out successfully'
-                                : 'サインアウトしました'),
-                            backgroundColor: Colors.green,
-                          ),
-                        );
-                      }
-                    } catch (e) {
-                      if (mounted) {
-                        messenger.showSnackBar(
-                          SnackBar(
-                            content: Text(isEnglish
-                                ? 'Sign out failed.'
-                                : 'サインアウトに失敗しました。'),
-                            backgroundColor: Colors.red,
-                          ),
-                        );
-                      }
-                    }
-                  },
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16.0, vertical: 8.0),
-                ),
-              ],
-            ],
-            const SizedBox(height: 16.0),
-            const Divider(),
-            const SizedBox(height: 16.0),
-            ListTile(
-              title: Text(isEnglish ? 'Import / Export' : 'インポート / エクスポート'),
-              subtitle: Text(isEnglish
-                  ? 'Backup and restore data using XML files'
-                  : 'XMLファイルを使用してデータをバックアップ・復元'),
-              leading: const Icon(Icons.import_export),
-              trailing: const Icon(Icons.arrow_forward_ios),
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (context) => const ImportExportPage(),
-                  ),
-                );
-              },
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-            ),
-            const SizedBox(height: 16.0),
-            ListTile(
-              key: const Key('tutorial-replay-tile'),
-              title: Text(
-                isEnglish ? 'View Tutorial' : 'チュートリアルを見る',
-              ),
-              subtitle: Text(
-                isEnglish
-                    ? 'Review the basic workflow and main controls'
-                    : '基本の使い方と主な操作をもう一度確認します',
-              ),
-              leading: const Icon(Icons.help_outline_rounded),
-              trailing: const Icon(Icons.arrow_forward_ios),
-              onTap: () => Navigator.of(context).pushNamed('/tutorial'),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-            ),
-            const SizedBox(height: 16.0),
-            ListTile(
-              title: Text(isEnglish ? 'About This App' : 'アプリについて'),
-              trailing: const Icon(Icons.arrow_forward_ios),
-              onTap: () => _showAboutDialog(context),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-            ),
-          ].map((child) {
-            if (child is ListTile || child is SwitchListTile) {
-              // 背景とインクも項目と同じスクロール・伸縮の描画範囲に置く。
-              return Material(type: MaterialType.transparency, child: child);
-            }
-            return child;
-          }).toList(),
         ),
       ),
     );
@@ -1014,60 +1102,62 @@ class _SettingsPageState extends State<SettingsPage> {
           builder: (context, setState) {
             return PopScope(
               canPop: _visibilityMutationsInFlight.isEmpty,
-              child: AlertDialog(
-                title: Text(isEnglish ? 'Display Settings' : '表示設定'),
-                contentPadding:
-                    const EdgeInsets.fromLTRB(24.0, 20.0, 24.0, 24.0),
-                content: SizedBox(
-                  width: double.maxFinite,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Car selection dropdown
-                      DropdownButtonFormField<Car>(
-                        decoration: InputDecoration(
-                          labelText: isEnglish ? 'Select Car' : '車両を選択',
-                          border: const OutlineInputBorder(),
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16.0, vertical: 16.0),
+              child: Theme(
+                data: AppTheme.withOutlinedInputs(Theme.of(context)),
+                child: AlertDialog(
+                  title: Text(isEnglish ? 'Display Settings' : '表示設定'),
+                  contentPadding:
+                      const EdgeInsets.fromLTRB(24.0, 20.0, 24.0, 24.0),
+                  content: SizedBox(
+                    width: double.maxFinite,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Car selection dropdown
+                        DropdownButtonFormField<Car>(
+                          decoration: InputDecoration(
+                            labelText: isEnglish ? 'Select Car' : '車両を選択',
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16.0, vertical: 16.0),
+                          ),
+                          initialValue: _selectedCar,
+                          items: _cars.map((car) {
+                            return DropdownMenuItem<Car>(
+                              value: car,
+                              child: Text(car.name),
+                            );
+                          }).toList(),
+                          onChanged: _visibilityMutationsInFlight.isNotEmpty
+                              ? null
+                              : (Car? value) {
+                                  setState(() {
+                                    _selectedCar = value;
+                                  });
+                                },
                         ),
-                        initialValue: _selectedCar,
-                        items: _cars.map((car) {
-                          return DropdownMenuItem<Car>(
-                            value: car,
-                            child: Text(car.name),
-                          );
-                        }).toList(),
-                        onChanged: _visibilityMutationsInFlight.isNotEmpty
-                            ? null
-                            : (Car? value) {
-                                setState(() {
-                                  _selectedCar = value;
-                                });
-                              },
-                      ),
-                      const SizedBox(height: 20.0),
-                      // Selected car visibility settings
-                      if (_selectedCar != null)
-                        Expanded(
-                          child: _buildVisibilitySettings(
-                              context, _selectedCar!, setState),
-                        ),
-                    ],
-                  ),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: _visibilityMutationsInFlight.isNotEmpty
-                        ? null
-                        : () => Navigator.of(context).pop(),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16.0, vertical: 10.0),
+                        const SizedBox(height: 20.0),
+                        // Selected car visibility settings
+                        if (_selectedCar != null)
+                          Expanded(
+                            child: _buildVisibilitySettings(
+                                context, _selectedCar!, setState),
+                          ),
+                      ],
                     ),
-                    child: Text(isEnglish ? 'Close' : '閉じる'),
                   ),
-                ],
+                  actions: [
+                    TextButton(
+                      onPressed: _visibilityMutationsInFlight.isNotEmpty
+                          ? null
+                          : () => Navigator.of(context).pop(),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16.0, vertical: 10.0),
+                      ),
+                      child: Text(isEnglish ? 'Close' : '閉じる'),
+                    ),
+                  ],
+                ),
               ),
             );
           },

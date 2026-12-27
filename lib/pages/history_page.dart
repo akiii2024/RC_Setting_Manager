@@ -11,7 +11,9 @@ import '../providers/settings_provider.dart';
 import '../services/telemetry_repository.dart';
 import '../utils/run_log_formatters.dart';
 import '../utils/settings_operation_feedback.dart';
+import 'car_selection_page.dart';
 import 'car_setting_page.dart';
+import 'quick_run_log_page.dart';
 import 'telemetry_analysis_page.dart';
 
 class HistoryPage extends StatefulWidget {
@@ -60,43 +62,51 @@ class _HistoryPageState extends State<HistoryPage> {
         final runLogs = _applyRunLogFilters(sourceRunLogs);
         final isEnglish = settingsProvider.isEnglish;
 
-        return Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: SegmentedButton<_HistoryView>(
-                segments: [
-                  ButtonSegment<_HistoryView>(
-                    value: _HistoryView.settings,
-                    icon: const Icon(Icons.tune_rounded),
-                    label: Text(isEnglish ? 'Settings' : '設定履歴'),
+        return SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    child: SegmentedButton<_HistoryView>(
+                      segments: [
+                        ButtonSegment<_HistoryView>(
+                          value: _HistoryView.settings,
+                          icon: const Icon(Icons.tune_rounded),
+                          label: Text(isEnglish ? 'Settings' : '設定履歴'),
+                        ),
+                        ButtonSegment<_HistoryView>(
+                          value: _HistoryView.runLogs,
+                          icon: const Icon(Icons.timer_rounded),
+                          label: Text(isEnglish ? 'Run Logs' : '走行ログ'),
+                        ),
+                      ],
+                      selected: {_selectedView},
+                      onSelectionChanged: (selection) {
+                        setState(() {
+                          _selectedView = selection.first;
+                        });
+                      },
+                    ),
                   ),
-                  ButtonSegment<_HistoryView>(
-                    value: _HistoryView.runLogs,
-                    icon: const Icon(Icons.timer_rounded),
-                    label: Text(isEnglish ? 'Run Logs' : '走行ログ'),
+                  Expanded(
+                    child: _selectedView == _HistoryView.settings
+                        ? _buildSettingsView(context, savedSettings, isEnglish)
+                        : _buildRunLogsView(
+                            context,
+                            runLogs,
+                            sourceRunLogs,
+                            settingsProvider,
+                            isEnglish,
+                          ),
                   ),
                 ],
-                selected: {_selectedView},
-                onSelectionChanged: (selection) {
-                  setState(() {
-                    _selectedView = selection.first;
-                  });
-                },
               ),
             ),
-            Expanded(
-              child: _selectedView == _HistoryView.settings
-                  ? _buildSettingsView(context, savedSettings, isEnglish)
-                  : _buildRunLogsView(
-                      context,
-                      runLogs,
-                      sourceRunLogs,
-                      settingsProvider,
-                      isEnglish,
-                    ),
-            ),
-          ],
+          ),
         );
       },
     );
@@ -143,6 +153,7 @@ class _HistoryPageState extends State<HistoryPage> {
     List<SavedSetting> savedSettings,
     bool isEnglish,
   ) {
+    final bottomPadding = widget.filterCar == null ? 120.0 : 24.0;
     if (savedSettings.isEmpty) {
       return _buildEmptyState(
         context,
@@ -159,11 +170,25 @@ class _HistoryPageState extends State<HistoryPage> {
             : (isEnglish
                 ? 'Saved settings for this car will appear here'
                 : 'この車両の保存済み設定がここに表示されます'),
+        actionLabel: isEnglish ? 'Create Setting' : '設定を作成',
+        actionIcon: Icons.add_rounded,
+        onAction: () {
+          final targetCar = widget.filterCar;
+          Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => targetCar == null
+                  ? const CarSelectionPage()
+                  : CarSettingPage(originalCar: targetCar),
+            ),
+          );
+        },
+        bottomPadding: bottomPadding,
       );
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.only(top: 8, bottom: 24),
+      padding: EdgeInsets.only(top: 8, bottom: bottomPadding),
       itemCount: savedSettings.length,
       itemBuilder: (context, index) {
         final setting = savedSettings[index];
@@ -179,6 +204,7 @@ class _HistoryPageState extends State<HistoryPage> {
     SettingsProvider settingsProvider,
     bool isEnglish,
   ) {
+    final bottomPadding = widget.filterCar == null ? 120.0 : 24.0;
     if (sourceRunLogs.isEmpty) {
       return _buildEmptyState(
         context,
@@ -191,6 +217,17 @@ class _HistoryPageState extends State<HistoryPage> {
         message: isEnglish
             ? 'Quick run logs will appear here after each run.'
             : '走行後に記録したタイムと感触がここに表示されます',
+        actionLabel: isEnglish ? 'Record Run Memo' : '走行メモを記録',
+        actionIcon: Icons.add_rounded,
+        onAction: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => const QuickRunLogPage(),
+            ),
+          );
+        },
+        bottomPadding: bottomPadding,
       );
     }
 
@@ -210,9 +247,18 @@ class _HistoryPageState extends State<HistoryPage> {
                   message: isEnglish
                       ? 'Change the car, tag, or sort filters.'
                       : '車種やタグの絞り込み条件を変更してください。',
+                  actionLabel: isEnglish ? 'Reset Filters' : '条件をリセット',
+                  actionIcon: Icons.refresh_rounded,
+                  onAction: () {
+                    setState(() {
+                      _runLogCarId = null;
+                      _runLogTagId = null;
+                    });
+                  },
+                  bottomPadding: bottomPadding,
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.only(top: 8, bottom: 24),
+                  padding: EdgeInsets.only(top: 8, bottom: bottomPadding),
                   itemCount: runLogs.length,
                   itemBuilder: (context, index) {
                     final runLog = runLogs[index];
@@ -349,44 +395,55 @@ class _HistoryPageState extends State<HistoryPage> {
     required IconData icon,
     required String title,
     required String message,
+    String? actionLabel,
+    IconData? actionIcon,
+    VoidCallback? onAction,
+    double bottomPadding = 24,
   }) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32.0),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(32, 32, 32, 32 + bottomPadding),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
               decoration: BoxDecoration(
-                color: colorScheme.secondary.withValues(alpha: 0.1),
+                color: colorScheme.secondaryContainer,
                 shape: BoxShape.circle,
               ),
               padding: const EdgeInsets.all(24),
               child: Icon(
                 icon,
-                size: 80,
-                color: colorScheme.secondary,
+                size: 64,
+                color: colorScheme.onSecondaryContainer,
               ),
             ),
             const SizedBox(height: 24),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 12),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 16,
-                color: colorScheme.onSurface.withValues(alpha: 0.6),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
               ),
             ),
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: onAction,
+                icon: Icon(actionIcon ?? Icons.add_rounded),
+                label: Text(actionLabel),
+              ),
+            ],
           ],
         ),
       ),
@@ -397,13 +454,12 @@ class _HistoryPageState extends State<HistoryPage> {
     final settingsProvider = Provider.of<SettingsProvider>(context);
     final isEnglish = settingsProvider.isEnglish;
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(24),
         onTap: () {
           Navigator.push(
             context,
@@ -422,12 +478,11 @@ class _HistoryPageState extends State<HistoryPage> {
           child: Row(
             children: [
               CircleAvatar(
-                backgroundColor:
-                    theme.colorScheme.secondary.withValues(alpha: 0.1),
+                backgroundColor: colorScheme.secondaryContainer,
                 radius: 28,
                 child: Icon(
                   Icons.sports_motorsports_rounded,
-                  color: theme.colorScheme.secondary,
+                  color: colorScheme.onSecondaryContainer,
                   size: 28,
                 ),
               ),
@@ -438,9 +493,8 @@ class _HistoryPageState extends State<HistoryPage> {
                   children: [
                     Text(
                       setting.name,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     if (setting.kind == SavedSettingKind.runResult) ...[
@@ -475,17 +529,16 @@ class _HistoryPageState extends State<HistoryPage> {
                         Icon(
                           Icons.directions_car_rounded,
                           size: 18,
-                          color: theme.colorScheme.onSurface
-                              .withValues(alpha: 0.6),
+                          color: colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          setting.car.name,
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: theme.colorScheme.onSurface
-                                .withValues(alpha: 0.6),
-                            fontWeight: FontWeight.w500,
+                        Expanded(
+                          child: Text(
+                            setting.car.name,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
                       ],
@@ -496,16 +549,13 @@ class _HistoryPageState extends State<HistoryPage> {
                         Icon(
                           Icons.calendar_today_rounded,
                           size: 16,
-                          color: theme.colorScheme.onSurface
-                              .withValues(alpha: 0.5),
+                          color: colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: 8),
                         Text(
                           _formatDate(setting.createdAt, isEnglish),
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: theme.colorScheme.onSurface
-                                .withValues(alpha: 0.5),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],
@@ -514,9 +564,9 @@ class _HistoryPageState extends State<HistoryPage> {
                 ),
               ),
               Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 16,
-                color: theme.colorScheme.primary,
+                Icons.chevron_right_rounded,
+                size: 22,
+                color: colorScheme.onSurfaceVariant,
               ),
             ],
           ),
@@ -543,8 +593,6 @@ class _HistoryPageState extends State<HistoryPage> {
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -553,10 +601,10 @@ class _HistoryPageState extends State<HistoryPage> {
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: colorScheme.primary.withValues(alpha: 0.1),
+                  backgroundColor: colorScheme.primaryContainer,
                   child: Icon(
                     Icons.timer_rounded,
-                    color: colorScheme.primary,
+                    color: colorScheme.onPrimaryContainer,
                   ),
                 ),
                 const SizedBox(width: 12),
